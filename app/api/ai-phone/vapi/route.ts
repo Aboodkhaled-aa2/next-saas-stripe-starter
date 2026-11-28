@@ -441,8 +441,14 @@ function getCallDurationSeconds(message: VapiMessage) {
 async function hasActivePaidVoiceSubscription(userId: string) {
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: { stripeSubscriptionId: true },
+    select: { email: true, stripeSubscriptionId: true },
   });
+
+  // The designated admin account keeps full AI Phone testing access without
+  // requiring a paid Stripe subscription.
+  if (user?.email?.toLowerCase() === "tawilabood8@gmail.com") {
+    return true;
+  }
 
   // Internal free trials do not create Stripe subscriptions. Do not call Stripe
   // at all for those demo accounts.
