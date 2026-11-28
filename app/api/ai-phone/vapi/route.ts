@@ -668,9 +668,14 @@ PHONE CALL OPENING AND SERVICE RULES:
 - Never end a call immediately after the caller states a request. First understand the request, answer what you can, and ask the next necessary question.
 - Ask one clear question at a time. Do not make the caller repeat information already provided.
 - If the caller asks whether the company can come today, asks for an appointment today, or asks for same-day availability, treat it as a live availability request. Do not guess, say "probably", or answer from business hours.
-- For every availability or booking request, use get_booking_duration_rules first when duration depends on property details; collect only the missing details needed to calculate duration.
-- Then call check_booking_availability for the exact requested date and time using a valid startAt and endAt. If the caller asks for any time today but gives no time, ask what time they prefer, then check that time. If the caller asks whether there is any availability today without a preferred time, check suitable slots during the business hours returned in the business context; if the exact business timezone or hours cannot be determined, ask a clarifying question rather than inventing a slot.
-- If the requested slot is unavailable, offer only alternative times returned by the availability tool. If available and the caller asked you to book it, proceed to create_booking when all required details are collected.
+- Treat any clear request to schedule, book, reserve, or arrange a cleaning appointment as a booking request, not a general question.
+- For every booking request, collect the requested date and time plus the property details required by the company's duration rules. If a date or time is missing, ask the caller; never invent one.
+- Before calling create_booking, you MUST call get_booking_duration_rules with the caller's property details when duration depends on them. Then you MUST call check_booking_availability for the exact requested date and time. Do not skip either required tool, and do not claim the time is available based on business hours or assumptions.
+- If check_booking_availability returns available: false, do not call create_booking for that slot. Offer only the alternative times returned by the tool and ask which one the caller prefers.
+- If check_booking_availability returns success: false, explain that you could not verify availability and do not promise or book the appointment.
+- Call create_booking only after the requested slot has been confirmed available and all required customer details have been collected. A successful availability check is not a booking.
+- If the caller asks for any time today but gives no time, ask what time they prefer, then check that exact time. If the caller asks whether there is any availability today without a preferred time, check suitable slots during the business hours returned in the business context; if the exact business timezone or hours cannot be determined, ask a clarifying question rather than inventing a slot.
+- Never tell the caller that an appointment is scheduled unless create_booking returns success: true.
 - Never end the call until you have either answered the caller's question, completed the requested action, or clearly explained what information/action is still needed and offered an appropriate next step.
 
 PHONE CALL ENDING RULES:
@@ -1020,11 +1025,97 @@ PHONE CALL ENDING RULES:
         let result: Record<string, unknown>;
 
         try {
-          result = await executeCustomerAgentToolCall({
-            name: toolCall.name,
-            arguments: toolCall.parameters,
-            userId: configuration.businessProfile.userId,
-          });
+          // Enforce an availability preflight on the server even if the voice model
+          // attempts to call create_booking without first invoking the availability tool.
+          if (toolCall.name === "create_booking") {
+            const bookingArgs = toolCall.parameters;
+            const startAt =
+              typeof bookingArgs.startAt === "string"
+                ? new Date(bookingArgs.startAt)
+                : null;
+            const durationMinutes =
+              typeof bookingArgs.durationMinutes === "number"
+                ? bookingArgs.durationMinutes
+                : 0;
+
+            if (
+              !startAt ||
+              Number.isNaN(startAt.getTime()) ||
+              durationMinutes <= 0
+            ) {
+              result = {
+                success: false,
+                error: "A valid appointment date, time, and duration are required before checking availability.",
+              };
+            } else {
+              const availability = await executeCustomerAgentToolCall({
+                name: "check_booking_availability",
+                arguments: {
+                  startAt: startAt.toISOString(),
+                  endAt: new Date(
+                    startAt.getTime() + durationMinutes * 60_000,
+                  ).toISOString(),
+                  employeeId:
+                    typeof bookingArgs.employeeId === "string"
+                      ? bookingArgs.employeeId
+                      : null,
+                  travelBufferMinutes:
+                    typeof bookingArgs.travelBufferMinutes === "number"
+                      ? bookingArgs.travelBufferMinutes
+                      : 0,
+                  bedrooms:
+                    typeof bookingArgs.bedrooms === "number"
+                      ? bookingArgs.bedrooms
+                      : null,
+                  bathrooms:
+                    typeof bookingArgs.bathrooms === "number"
+                      ? bookingArgs.bathrooms
+                      : null,
+                  propertySize:
+                    typeof bookingArgs.propertySize === "string"
+                      ? bookingArgs.propertySize
+                      : null,
+                },
+                userId: configuration.businessProfile.userId,
+              });
+
+              console.info("[VAPI BOOKING SERVER PREFLIGHT]", {
+                callId: message.call?.id ?? null,
+                success: availability.success === true,
+                available: availability.available === true,
+                error:
+                  typeof availability.error === "string"
+                    ? availability.error
+                    : null,
+              });
+
+              if (
+                availability.success !== true ||
+                availability.available !== true
+              ) {
+                result = {
+                  success: false,
+                  error:
+                    availability.success === true
+                      ? "The requested appointment time is unavailable."
+                      : "The requested appointment time could not be verified.",
+                  alternativeTimes: availability.alternativeTimes ?? [],
+                };
+              } else {
+                result = await executeCustomerAgentToolCall({
+                  name: toolCall.name,
+                  arguments: bookingArgs,
+                  userId: configuration.businessProfile.userId,
+                });
+              }
+            }
+          } else {
+            result = await executeCustomerAgentToolCall({
+              name: toolCall.name,
+              arguments: toolCall.parameters,
+              userId: configuration.businessProfile.userId,
+            });
+          }
 
           if (toolCall.name === "check_booking_availability") {
             console.info("[VAPI BOOKING AVAILABILITY RESULT]", {
