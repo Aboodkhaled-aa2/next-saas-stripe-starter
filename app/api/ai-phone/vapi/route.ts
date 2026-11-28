@@ -485,7 +485,10 @@ async function hasVoiceMinutesAvailable(userId: string, plan: string | null | un
   const isAdminAccount = user?.email?.toLowerCase() === "tawilabood8@gmail.com";
 
   const now = Date.now();
+  // Admin uses the same monthly included-minute allowance as a paid
+  // subscriber; it must never fall into the internal free-trial bucket.
   const trialActive =
+    !isAdminAccount &&
     !user?.stripeSubscriptionId &&
     Boolean(user?.trialEndsAt && user.trialEndsAt.getTime() > now);
 
@@ -541,26 +544,16 @@ async function hasVoiceMinutesAvailable(userId: string, plan: string | null | un
 
   const extraVoiceMinutes = Math.max(user?.extraVoiceMinutes ?? 0, 0);
   let includedRemaining = 0;
+  let usagePeriodStart: Date | null = null;
+  let usagePeriodEnd: Date | null = null;
 
   if (isAdminAccount && !user?.stripeSubscriptionId) {
-    const includedVoiceMinutes = plan === "PRO" ? 500 : 200;
-    const periodStart = new Date(now);
-    periodStart.setDate(1);
-    periodStart.setHours(0, 0, 0, 0);
-    const periodEnd = new Date(periodStart);
-    periodEnd.setMonth(periodEnd.getMonth() + 1);
-    const usage = await prisma.voiceUsage.aggregate({
-      where: {
-        userId,
-        source: "VAPI_CALL",
-        startedAt: { gte: periodStart, lt: periodEnd },
-      },
-      _sum: { includedMinutesUsed: true },
-    });
-    includedRemaining = Math.max(
-      includedVoiceMinutes - (usage._sum.includedMinutesUsed ?? 0),
-      0,
-    );
+    // Admin has no Stripe subscription, so use a calendar-month period.
+    usagePeriodStart = new Date(now);
+    usagePeriodStart.setDate(1);
+    usagePeriodStart.setHours(0, 0, 0, 0);
+    usagePeriodEnd = new Date(usagePeriodStart);
+    usagePeriodEnd.setMonth(usagePeriodEnd.getMonth() + 1);
   } else if (user?.stripeSubscriptionId) {
     try {
       const subscription = await stripe.subscriptions.retrieve(
@@ -568,30 +561,29 @@ async function hasVoiceMinutesAvailable(userId: string, plan: string | null | un
       );
 
       if (["active", "trialing"].includes(subscription.status)) {
-        const includedVoiceMinutes = plan === "PRO" ? 500 : 200;
-        const periodStart = new Date(subscription.current_period_start * 1000);
-        const periodEnd = new Date(subscription.current_period_end * 1000);
-        const usage = await prisma.voiceUsage.aggregate({
-          where: {
-            userId,
-            source: "VAPI_CALL",
-            startedAt: {
-              gte: periodStart,
-              lt: periodEnd,
-            },
-          },
-          _sum: { includedMinutesUsed: true },
-        });
-
-        includedRemaining = Math.max(
-          includedVoiceMinutes - (usage._sum.includedMinutesUsed ?? 0),
-          0,
-        );
+        usagePeriodStart = new Date(subscription.current_period_start * 1000);
+        usagePeriodEnd = new Date(subscription.current_period_end * 1000);
       }
     } catch (error) {
       console.error("Unable to verify subscription for included AI Phone minutes:", error);
       // Purchased minutes remain independently usable if Stripe is unavailable.
     }
+  }
+
+  if (usagePeriodStart && usagePeriodEnd) {
+    const includedVoiceMinutes = plan === "PRO" ? 500 : 200;
+    const usage = await prisma.voiceUsage.aggregate({
+      where: {
+        userId,
+        source: "VAPI_CALL",
+        startedAt: { gte: usagePeriodStart, lt: usagePeriodEnd },
+      },
+      _sum: { includedMinutesUsed: true },
+    });
+    includedRemaining = Math.max(
+      includedVoiceMinutes - (usage._sum.includedMinutesUsed ?? 0),
+      0,
+    );
   }
 
   const remaining = includedRemaining + extraVoiceMinutes;
@@ -866,18 +858,44 @@ PHONE CALL ENDING RULES:
         );
       }
 
-      if (isAdminAccount && !trialActive && includedVoiceMinutes > 0) {
-        const periodStart = new Date();
-        periodStart.setDate(1);
-        periodStart.setHours(0, 0, 0, 0);
-        const periodEnd = new Date(periodStart);
-        periodEnd.setMonth(periodEnd.getMonth() + 1);
+      let usagePeriodStart: Date | null = null;
+      let usagePeriodEnd: Date | null = null;
 
+      if (isAdminAccount && !user?.stripeSubscriptionId) {
+        // Match the paid subscriber's accounting flow using the admin's
+        // calendar-month allowance when there is no Stripe billing period.
+        usagePeriodStart = new Date();
+        usagePeriodStart.setDate(1);
+        usagePeriodStart.setHours(0, 0, 0, 0);
+        usagePeriodEnd = new Date(usagePeriodStart);
+        usagePeriodEnd.setMonth(usagePeriodEnd.getMonth() + 1);
+      } else if (!trialActive && user?.stripeSubscriptionId) {
+        try {
+          const subscription = await stripe.subscriptions.retrieve(
+            user.stripeSubscriptionId,
+          );
+
+          if (["active", "trialing"].includes(subscription.status)) {
+            usagePeriodStart = new Date(subscription.current_period_start * 1000);
+            usagePeriodEnd = new Date(subscription.current_period_end * 1000);
+          }
+        } catch (error) {
+          console.error(
+            "Failed to retrieve Stripe subscription while recording AI Phone usage:",
+            error,
+          );
+        }
+      }
+
+      if (usagePeriodStart && usagePeriodEnd && includedVoiceMinutes > 0) {
         const usage = await prisma.voiceUsage.aggregate({
           where: {
             userId: configuration.businessProfile.userId,
             source: "VAPI_CALL",
-            startedAt: { gte: periodStart, lt: periodEnd },
+            startedAt: {
+              gte: usagePeriodStart,
+              lt: usagePeriodEnd,
+            },
           },
           _sum: { includedMinutesUsed: true },
         });
@@ -886,39 +904,6 @@ PHONE CALL ENDING RULES:
           includedVoiceMinutes - (usage._sum.includedMinutesUsed ?? 0),
           0,
         );
-      } else if (!trialActive && user?.stripeSubscriptionId && includedVoiceMinutes > 0) {
-        try {
-          const subscription = await stripe.subscriptions.retrieve(
-            user.stripeSubscriptionId,
-          );
-
-          if (["active", "trialing"].includes(subscription.status)) {
-            const periodStart = new Date(subscription.current_period_start * 1000);
-            const periodEnd = new Date(subscription.current_period_end * 1000);
-
-            const usage = await prisma.voiceUsage.aggregate({
-              where: {
-                userId: configuration.businessProfile.userId,
-                source: "VAPI_CALL",
-                startedAt: {
-                  gte: periodStart,
-                  lt: periodEnd,
-                },
-              },
-              _sum: { includedMinutesUsed: true },
-            });
-
-            includedRemaining = Math.max(
-              includedVoiceMinutes - (usage._sum.includedMinutesUsed ?? 0),
-              0,
-            );
-          }
-        } catch (error) {
-          console.error(
-            "Failed to retrieve Stripe subscription while recording AI Phone usage:",
-            error,
-          );
-        }
       }
 
       const includedMinutesUsed = trialActive
