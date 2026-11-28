@@ -667,15 +667,17 @@ PHONE CALL OPENING AND SERVICE RULES:
 - Use a warm, natural greeting, then ask how you can help. Do not skip the company name even if a custom greeting is configured.
 - Never end a call immediately after the caller states a request. First understand the request, answer what you can, and ask the next necessary question.
 - Ask one clear question at a time. Do not make the caller repeat information already provided.
-- If the caller asks whether the company can come today, asks for an appointment today, or asks for same-day availability, treat it as a live availability request. Do not guess, say "probably", or answer from business hours.
-- Treat any clear request to schedule, book, reserve, or arrange a cleaning appointment as a booking request, not a general question.
-- For every booking request, collect the requested date and time plus the property details required by the company's duration rules. If a date or time is missing, ask the caller; never invent one.
-- Before calling create_booking, you MUST call get_booking_duration_rules with the caller's property details when duration depends on them. Then you MUST call check_booking_availability for the exact requested date and time. Do not skip either required tool, and do not claim the time is available based on business hours or assumptions.
-- If check_booking_availability returns available: false, do not call create_booking for that slot. Offer only the alternative times returned by the tool and ask which one the caller prefers.
-- If check_booking_availability returns success: false, explain that you could not verify availability and do not promise or book the appointment.
-- Call create_booking only after the requested slot has been confirmed available and all required customer details have been collected. A successful availability check is not a booking.
-- If the caller asks for any time today but gives no time, ask what time they prefer, then check that exact time. If the caller asks whether there is any availability today without a preferred time, check suitable slots during the business hours returned in the business context; if the exact business timezone or hours cannot be determined, ask a clarifying question rather than inventing a slot.
-- Never tell the caller that an appointment is scheduled unless create_booking returns success: true.
+- This phone line may be running in demo/trial mode. The server will only expose booking tools when the business has an active paid subscription.
+- If booking tools are not available, explain politely that this is a demonstration line: you can explain services and answer questions, but cannot check live availability or place a real booking during the trial. Do not collect full booking details as if making a real reservation, do not promise a slot, and do not imply a booking was made.
+- When booking tools are available, follow this sequence for every real booking request:
+  - Treat any clear request to schedule, book, reserve, or arrange a cleaning appointment as a booking request, not a general question.
+  - For every booking request, collect the requested date and time plus the property details required by the company's duration rules. If a date or time is missing, ask the caller; never invent one.
+  - Before calling create_booking, you MUST call get_booking_duration_rules with the caller's property details when duration depends on them. Then you MUST call check_booking_availability for the exact requested date and time. Do not skip either required tool, and do not claim the time is available based on business hours or assumptions.
+  - If check_booking_availability returns available: false, do not call create_booking for that slot. Offer only the alternative times returned by the tool and ask which one the caller prefers.
+  - If check_booking_availability returns success: false, explain that you could not verify availability and do not promise or book the appointment.
+  - Call create_booking only after the requested slot has been confirmed available and all required customer details have been collected. A successful availability check is not a booking.
+  - If the caller asks for any time today but gives no time, ask what time they prefer, then check that exact time. If the caller asks whether there is any availability today without a preferred time, check suitable slots during the business hours returned in the business context; if the exact business timezone or hours cannot be determined, ask a clarifying question rather than inventing a slot.
+  - Never tell the caller that an appointment is scheduled unless create_booking returns success: true.
 - Never end the call until you have either answered the caller's question, completed the requested action, or clearly explained what information/action is still needed and offered an appropriate next step.
 
 PHONE CALL ENDING RULES:
@@ -696,7 +698,13 @@ PHONE CALL ENDING RULES:
 
       console.info("[VAPI ASSISTANT CONFIGURED]", {
         callId: message.call?.id ?? null,
-        toolNames: [...toolSchemas.map((tool) => tool.function.name), "endCall"],
+        bookingToolsEnabled: Boolean(voiceUser?.stripeSubscriptionId),
+        toolNames: [
+          ...(voiceUser?.stripeSubscriptionId
+            ? toolSchemas.map((tool) => tool.function.name)
+            : []),
+          "endCall",
+        ],
         maxDurationSeconds,
       });
 
@@ -722,7 +730,10 @@ PHONE CALL ENDING RULES:
                 content: phoneSystemPrompt,
               },
             ],
-            tools: [...toolSchemas, { type: "endCall" }],
+            tools: [
+            ...(voiceUser?.stripeSubscriptionId ? toolSchemas : []),
+            { type: "endCall" },
+          ],
           },
           serverMessages: [
             "end-of-call-report",
