@@ -438,6 +438,32 @@ function getCallDurationSeconds(message: VapiMessage) {
   return Math.round((end - start) / 1000);
 }
 
+async function hasActivePaidVoiceSubscription(userId: string) {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { stripeSubscriptionId: true },
+  });
+
+  // Internal free trials do not create Stripe subscriptions. Do not call Stripe
+  // at all for those demo accounts.
+  if (!user?.stripeSubscriptionId) {
+    return false;
+  }
+
+  try {
+    const subscription = await stripe.subscriptions.retrieve(
+      user.stripeSubscriptionId,
+    );
+    return ["active", "trialing"].includes(subscription.status);
+  } catch (error) {
+    console.error("[VAPI PAID SUBSCRIPTION CHECK FAILED]", {
+      userId,
+      errorName: error instanceof Error ? error.name : "UnknownError",
+    });
+    return false;
+  }
+}
+
 async function hasVoiceMinutesAvailable(userId: string, plan: string | null | undefined) {
   const user = await prisma.user.findUnique({
     where: { id: userId },
@@ -648,6 +674,9 @@ export async function POST(request: Request) {
         configuration.businessProfile.userId,
         voiceUser?.plan,
       );
+      const bookingToolsEnabled = await hasActivePaidVoiceSubscription(
+        configuration.businessProfile.userId,
+      );
 
       if (!voiceBalance.allowed) {
         return NextResponse.json(
@@ -667,8 +696,8 @@ PHONE CALL OPENING AND SERVICE RULES:
 - Use a warm, natural greeting, then ask how you can help. Do not skip the company name even if a custom greeting is configured.
 - Never end a call immediately after the caller states a request. First understand the request, answer what you can, and ask the next necessary question.
 - Ask one clear question at a time. Do not make the caller repeat information already provided.
-- This phone line may be running in demo/trial mode. The server will only expose booking tools when the business has an active paid subscription.
-- If booking tools are not available, explain politely that this is a demonstration line: you can explain services and answer questions, but cannot check live availability or place a real booking during the trial. Do not collect full booking details as if making a real reservation, do not promise a slot, and do not imply a booking was made.
+- This phone line may be running in demo/trial mode. The server will only expose interactive tools when the business has an active paid subscription.
+- If tools are not available, explain politely that this is a demonstration line: you can explain services and answer general questions, but cannot check live availability, save leads, or place a booking during the trial. Do not collect full booking details as if making a real reservation, do not promise a slot, and do not imply a booking was made.
 - When booking tools are available, follow this sequence for every real booking request:
   - Treat any clear request to schedule, book, reserve, or arrange a cleaning appointment as a booking request, not a general question.
   - For every booking request, collect the requested date and time plus the property details required by the company's duration rules. If a date or time is missing, ask the caller; never invent one.
@@ -698,9 +727,9 @@ PHONE CALL ENDING RULES:
 
       console.info("[VAPI ASSISTANT CONFIGURED]", {
         callId: message.call?.id ?? null,
-        bookingToolsEnabled: Boolean(voiceUser?.stripeSubscriptionId),
+        bookingToolsEnabled,
         toolNames: [
-          ...(voiceUser?.stripeSubscriptionId
+          ...(bookingToolsEnabled
             ? toolSchemas.map((tool) => tool.function.name)
             : []),
           "endCall",
@@ -731,7 +760,7 @@ PHONE CALL ENDING RULES:
               },
             ],
             tools: [
-            ...(voiceUser?.stripeSubscriptionId ? toolSchemas : []),
+            ...(bookingToolsEnabled ? toolSchemas : []),
             { type: "endCall" },
           ],
           },
@@ -1021,6 +1050,26 @@ PHONE CALL ENDING RULES:
 
     if (message.type === "tool-calls") {
       const toolCalls = normalizeToolCalls(message);
+      const toolsEnabled = await hasActivePaidVoiceSubscription(
+        configuration.businessProfile.userId,
+      );
+
+      if (!toolsEnabled) {
+        console.warn("[VAPI DEMO TOOL CALLS BLOCKED]", {
+          callId: message.call?.id ?? null,
+          toolNames: toolCalls.map((toolCall) => toolCall.name),
+        });
+        return NextResponse.json({
+          results: toolCalls.map((toolCall) => ({
+            toolCallId: toolCall.id,
+            result: JSON.stringify({
+              success: false,
+              error:
+                "This is a demonstration line. Interactive tools and real bookings are available after activating a paid subscription.",
+            }),
+          })),
+        });
+      }
       const results: Array<{
         toolCallId: string;
         result: string;
