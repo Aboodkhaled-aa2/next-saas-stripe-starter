@@ -438,6 +438,38 @@ function getCallDurationSeconds(message: VapiMessage) {
   return Math.round((end - start) / 1000);
 }
 
+async function hasActivePaidVoiceSubscription(userId: string) {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { email: true, stripeSubscriptionId: true },
+  });
+
+  // The designated admin account keeps full AI Phone testing access without
+  // requiring a paid Stripe subscription.
+  if (user?.email?.toLowerCase() === "tawilabood8@gmail.com") {
+    return true;
+  }
+
+  // Internal free trials do not create Stripe subscriptions. Do not call Stripe
+  // at all for those demo accounts.
+  if (!user?.stripeSubscriptionId) {
+    return false;
+  }
+
+  try {
+    const subscription = await stripe.subscriptions.retrieve(
+      user.stripeSubscriptionId,
+    );
+    return ["active", "trialing"].includes(subscription.status);
+  } catch (error) {
+    console.error("[VAPI PAID SUBSCRIPTION CHECK FAILED]", {
+      userId,
+      errorName: error instanceof Error ? error.name : "UnknownError",
+    });
+    return false;
+  }
+}
+
 async function hasVoiceMinutesAvailable(userId: string, plan: string | null | undefined) {
   const user = await prisma.user.findUnique({
     where: { id: userId },
@@ -453,7 +485,10 @@ async function hasVoiceMinutesAvailable(userId: string, plan: string | null | un
   const isAdminAccount = user?.email?.toLowerCase() === "tawilabood8@gmail.com";
 
   const now = Date.now();
+  // Admin uses the same monthly included-minute allowance as a paid
+  // subscriber; it must never fall into the internal free-trial bucket.
   const trialActive =
+    !isAdminAccount &&
     !user?.stripeSubscriptionId &&
     Boolean(user?.trialEndsAt && user.trialEndsAt.getTime() > now);
 
@@ -509,26 +544,16 @@ async function hasVoiceMinutesAvailable(userId: string, plan: string | null | un
 
   const extraVoiceMinutes = Math.max(user?.extraVoiceMinutes ?? 0, 0);
   let includedRemaining = 0;
+  let usagePeriodStart: Date | null = null;
+  let usagePeriodEnd: Date | null = null;
 
   if (isAdminAccount && !user?.stripeSubscriptionId) {
-    const includedVoiceMinutes = plan === "PRO" ? 500 : 200;
-    const periodStart = new Date(now);
-    periodStart.setDate(1);
-    periodStart.setHours(0, 0, 0, 0);
-    const periodEnd = new Date(periodStart);
-    periodEnd.setMonth(periodEnd.getMonth() + 1);
-    const usage = await prisma.voiceUsage.aggregate({
-      where: {
-        userId,
-        source: "VAPI_CALL",
-        startedAt: { gte: periodStart, lt: periodEnd },
-      },
-      _sum: { includedMinutesUsed: true },
-    });
-    includedRemaining = Math.max(
-      includedVoiceMinutes - (usage._sum.includedMinutesUsed ?? 0),
-      0,
-    );
+    // Admin has no Stripe subscription, so use a calendar-month period.
+    usagePeriodStart = new Date(now);
+    usagePeriodStart.setDate(1);
+    usagePeriodStart.setHours(0, 0, 0, 0);
+    usagePeriodEnd = new Date(usagePeriodStart);
+    usagePeriodEnd.setMonth(usagePeriodEnd.getMonth() + 1);
   } else if (user?.stripeSubscriptionId) {
     try {
       const subscription = await stripe.subscriptions.retrieve(
@@ -536,30 +561,29 @@ async function hasVoiceMinutesAvailable(userId: string, plan: string | null | un
       );
 
       if (["active", "trialing"].includes(subscription.status)) {
-        const includedVoiceMinutes = plan === "PRO" ? 500 : 200;
-        const periodStart = new Date(subscription.current_period_start * 1000);
-        const periodEnd = new Date(subscription.current_period_end * 1000);
-        const usage = await prisma.voiceUsage.aggregate({
-          where: {
-            userId,
-            source: "VAPI_CALL",
-            startedAt: {
-              gte: periodStart,
-              lt: periodEnd,
-            },
-          },
-          _sum: { includedMinutesUsed: true },
-        });
-
-        includedRemaining = Math.max(
-          includedVoiceMinutes - (usage._sum.includedMinutesUsed ?? 0),
-          0,
-        );
+        usagePeriodStart = new Date(subscription.current_period_start * 1000);
+        usagePeriodEnd = new Date(subscription.current_period_end * 1000);
       }
     } catch (error) {
       console.error("Unable to verify subscription for included AI Phone minutes:", error);
       // Purchased minutes remain independently usable if Stripe is unavailable.
     }
+  }
+
+  if (usagePeriodStart && usagePeriodEnd) {
+    const includedVoiceMinutes = plan === "PRO" ? 500 : 200;
+    const usage = await prisma.voiceUsage.aggregate({
+      where: {
+        userId,
+        source: "VAPI_CALL",
+        startedAt: { gte: usagePeriodStart, lt: usagePeriodEnd },
+      },
+      _sum: { includedMinutesUsed: true },
+    });
+    includedRemaining = Math.max(
+      includedVoiceMinutes - (usage._sum.includedMinutesUsed ?? 0),
+      0,
+    );
   }
 
   const remaining = includedRemaining + extraVoiceMinutes;
@@ -648,6 +672,9 @@ export async function POST(request: Request) {
         configuration.businessProfile.userId,
         voiceUser?.plan,
       );
+      const bookingToolsEnabled = await hasActivePaidVoiceSubscription(
+        configuration.businessProfile.userId,
+      );
 
       if (!voiceBalance.allowed) {
         return NextResponse.json(
@@ -667,10 +694,17 @@ PHONE CALL OPENING AND SERVICE RULES:
 - Use a warm, natural greeting, then ask how you can help. Do not skip the company name even if a custom greeting is configured.
 - Never end a call immediately after the caller states a request. First understand the request, answer what you can, and ask the next necessary question.
 - Ask one clear question at a time. Do not make the caller repeat information already provided.
-- If the caller asks whether the company can come today, asks for an appointment today, or asks for same-day availability, treat it as a live availability request. Do not guess, say "probably", or answer from business hours.
-- For every availability or booking request, use get_booking_duration_rules first when duration depends on property details; collect only the missing details needed to calculate duration.
-- Then call check_booking_availability for the exact requested date and time using a valid startAt and endAt. If the caller asks for any time today but gives no time, ask what time they prefer, then check that time. If the caller asks whether there is any availability today without a preferred time, check suitable slots during the business hours returned in the business context; if the exact business timezone or hours cannot be determined, ask a clarifying question rather than inventing a slot.
-- If the requested slot is unavailable, offer only alternative times returned by the availability tool. If available and the caller asked you to book it, proceed to create_booking when all required details are collected.
+- This phone line may be running in demo/trial mode. The server will only expose interactive tools when the business has an active paid subscription.
+- If tools are not available, explain politely that this is a demonstration line: you can explain services and answer general questions, but cannot check live availability, save leads, or place a booking during the trial. Do not collect full booking details as if making a real reservation, do not promise a slot, and do not imply a booking was made.
+- When booking tools are available, follow this sequence for every real booking request:
+  - Treat any clear request to schedule, book, reserve, or arrange a cleaning appointment as a booking request, not a general question.
+  - For every booking request, collect the requested date and time plus the property details required by the company's duration rules. If a date or time is missing, ask the caller; never invent one.
+  - Before calling create_booking, you MUST call get_booking_duration_rules with the caller's property details when duration depends on them. Then you MUST call check_booking_availability for the exact requested date and time. Do not skip either required tool, and do not claim the time is available based on business hours or assumptions.
+  - If check_booking_availability returns available: false, do not call create_booking for that slot. Offer only the alternative times returned by the tool and ask which one the caller prefers.
+  - If check_booking_availability returns success: false, explain that you could not verify availability and do not promise or book the appointment.
+  - Call create_booking only after the requested slot has been confirmed available and all required customer details have been collected. A successful availability check is not a booking.
+  - If the caller asks for any time today but gives no time, ask what time they prefer, then check that exact time. If the caller asks whether there is any availability today without a preferred time, check suitable slots during the business hours returned in the business context; if the exact business timezone or hours cannot be determined, ask a clarifying question rather than inventing a slot.
+  - Never tell the caller that an appointment is scheduled unless create_booking returns success: true.
 - Never end the call until you have either answered the caller's question, completed the requested action, or clearly explained what information/action is still needed and offered an appropriate next step.
 
 PHONE CALL ENDING RULES:
@@ -691,7 +725,13 @@ PHONE CALL ENDING RULES:
 
       console.info("[VAPI ASSISTANT CONFIGURED]", {
         callId: message.call?.id ?? null,
-        toolNames: [...toolSchemas.map((tool) => tool.function.name), "endCall"],
+        bookingToolsEnabled,
+        toolNames: [
+          ...(bookingToolsEnabled
+            ? toolSchemas.map((tool) => tool.function.name)
+            : []),
+          "endCall",
+        ],
         maxDurationSeconds,
       });
 
@@ -717,7 +757,10 @@ PHONE CALL ENDING RULES:
                 content: phoneSystemPrompt,
               },
             ],
-            tools: [...toolSchemas, { type: "endCall" }],
+            tools: [
+            ...(bookingToolsEnabled ? toolSchemas : []),
+            { type: "endCall" },
+          ],
           },
           serverMessages: [
             "end-of-call-report",
@@ -815,18 +858,44 @@ PHONE CALL ENDING RULES:
         );
       }
 
-      if (isAdminAccount && !trialActive && includedVoiceMinutes > 0) {
-        const periodStart = new Date();
-        periodStart.setDate(1);
-        periodStart.setHours(0, 0, 0, 0);
-        const periodEnd = new Date(periodStart);
-        periodEnd.setMonth(periodEnd.getMonth() + 1);
+      let usagePeriodStart: Date | null = null;
+      let usagePeriodEnd: Date | null = null;
 
+      if (isAdminAccount && !user?.stripeSubscriptionId) {
+        // Match the paid subscriber's accounting flow using the admin's
+        // calendar-month allowance when there is no Stripe billing period.
+        usagePeriodStart = new Date();
+        usagePeriodStart.setDate(1);
+        usagePeriodStart.setHours(0, 0, 0, 0);
+        usagePeriodEnd = new Date(usagePeriodStart);
+        usagePeriodEnd.setMonth(usagePeriodEnd.getMonth() + 1);
+      } else if (!trialActive && user?.stripeSubscriptionId) {
+        try {
+          const subscription = await stripe.subscriptions.retrieve(
+            user.stripeSubscriptionId,
+          );
+
+          if (["active", "trialing"].includes(subscription.status)) {
+            usagePeriodStart = new Date(subscription.current_period_start * 1000);
+            usagePeriodEnd = new Date(subscription.current_period_end * 1000);
+          }
+        } catch (error) {
+          console.error(
+            "Failed to retrieve Stripe subscription while recording AI Phone usage:",
+            error,
+          );
+        }
+      }
+
+      if (usagePeriodStart && usagePeriodEnd && includedVoiceMinutes > 0) {
         const usage = await prisma.voiceUsage.aggregate({
           where: {
             userId: configuration.businessProfile.userId,
             source: "VAPI_CALL",
-            startedAt: { gte: periodStart, lt: periodEnd },
+            startedAt: {
+              gte: usagePeriodStart,
+              lt: usagePeriodEnd,
+            },
           },
           _sum: { includedMinutesUsed: true },
         });
@@ -835,39 +904,6 @@ PHONE CALL ENDING RULES:
           includedVoiceMinutes - (usage._sum.includedMinutesUsed ?? 0),
           0,
         );
-      } else if (!trialActive && user?.stripeSubscriptionId && includedVoiceMinutes > 0) {
-        try {
-          const subscription = await stripe.subscriptions.retrieve(
-            user.stripeSubscriptionId,
-          );
-
-          if (["active", "trialing"].includes(subscription.status)) {
-            const periodStart = new Date(subscription.current_period_start * 1000);
-            const periodEnd = new Date(subscription.current_period_end * 1000);
-
-            const usage = await prisma.voiceUsage.aggregate({
-              where: {
-                userId: configuration.businessProfile.userId,
-                source: "VAPI_CALL",
-                startedAt: {
-                  gte: periodStart,
-                  lt: periodEnd,
-                },
-              },
-              _sum: { includedMinutesUsed: true },
-            });
-
-            includedRemaining = Math.max(
-              includedVoiceMinutes - (usage._sum.includedMinutesUsed ?? 0),
-              0,
-            );
-          }
-        } catch (error) {
-          console.error(
-            "Failed to retrieve Stripe subscription while recording AI Phone usage:",
-            error,
-          );
-        }
       }
 
       const includedMinutesUsed = trialActive
@@ -1005,6 +1041,26 @@ PHONE CALL ENDING RULES:
 
     if (message.type === "tool-calls") {
       const toolCalls = normalizeToolCalls(message);
+      const toolsEnabled = await hasActivePaidVoiceSubscription(
+        configuration.businessProfile.userId,
+      );
+
+      if (!toolsEnabled) {
+        console.warn("[VAPI DEMO TOOL CALLS BLOCKED]", {
+          callId: message.call?.id ?? null,
+          toolNames: toolCalls.map((toolCall) => toolCall.name),
+        });
+        return NextResponse.json({
+          results: toolCalls.map((toolCall) => ({
+            toolCallId: toolCall.id,
+            result: JSON.stringify({
+              success: false,
+              error:
+                "This is a demonstration line. Interactive tools and real bookings are available after activating a paid subscription.",
+            }),
+          })),
+        });
+      }
       const results: Array<{
         toolCallId: string;
         result: string;
@@ -1020,11 +1076,97 @@ PHONE CALL ENDING RULES:
         let result: Record<string, unknown>;
 
         try {
-          result = await executeCustomerAgentToolCall({
-            name: toolCall.name,
-            arguments: toolCall.parameters,
-            userId: configuration.businessProfile.userId,
-          });
+          // Enforce an availability preflight on the server even if the voice model
+          // attempts to call create_booking without first invoking the availability tool.
+          if (toolCall.name === "create_booking") {
+            const bookingArgs = toolCall.parameters;
+            const startAt =
+              typeof bookingArgs.startAt === "string"
+                ? new Date(bookingArgs.startAt)
+                : null;
+            const durationMinutes =
+              typeof bookingArgs.durationMinutes === "number"
+                ? bookingArgs.durationMinutes
+                : 0;
+
+            if (
+              !startAt ||
+              Number.isNaN(startAt.getTime()) ||
+              durationMinutes <= 0
+            ) {
+              result = {
+                success: false,
+                error: "A valid appointment date, time, and duration are required before checking availability.",
+              };
+            } else {
+              const availability = await executeCustomerAgentToolCall({
+                name: "check_booking_availability",
+                arguments: {
+                  startAt: startAt.toISOString(),
+                  endAt: new Date(
+                    startAt.getTime() + durationMinutes * 60_000,
+                  ).toISOString(),
+                  employeeId:
+                    typeof bookingArgs.employeeId === "string"
+                      ? bookingArgs.employeeId
+                      : null,
+                  travelBufferMinutes:
+                    typeof bookingArgs.travelBufferMinutes === "number"
+                      ? bookingArgs.travelBufferMinutes
+                      : 0,
+                  bedrooms:
+                    typeof bookingArgs.bedrooms === "number"
+                      ? bookingArgs.bedrooms
+                      : null,
+                  bathrooms:
+                    typeof bookingArgs.bathrooms === "number"
+                      ? bookingArgs.bathrooms
+                      : null,
+                  propertySize:
+                    typeof bookingArgs.propertySize === "string"
+                      ? bookingArgs.propertySize
+                      : null,
+                },
+                userId: configuration.businessProfile.userId,
+              });
+
+              console.info("[VAPI BOOKING SERVER PREFLIGHT]", {
+                callId: message.call?.id ?? null,
+                success: availability.success === true,
+                available: availability.available === true,
+                error:
+                  typeof availability.error === "string"
+                    ? availability.error
+                    : null,
+              });
+
+              if (
+                availability.success !== true ||
+                availability.available !== true
+              ) {
+                result = {
+                  success: false,
+                  error:
+                    availability.success === true
+                      ? "The requested appointment time is unavailable."
+                      : "The requested appointment time could not be verified.",
+                  alternativeTimes: availability.alternativeTimes ?? [],
+                };
+              } else {
+                result = await executeCustomerAgentToolCall({
+                  name: toolCall.name,
+                  arguments: bookingArgs,
+                  userId: configuration.businessProfile.userId,
+                });
+              }
+            }
+          } else {
+            result = await executeCustomerAgentToolCall({
+              name: toolCall.name,
+              arguments: toolCall.parameters,
+              userId: configuration.businessProfile.userId,
+            });
+          }
 
           if (toolCall.name === "check_booking_availability") {
             console.info("[VAPI BOOKING AVAILABILITY RESULT]", {
