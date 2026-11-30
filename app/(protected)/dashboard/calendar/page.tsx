@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import {
   CalendarDays,
   Clock3,
@@ -27,7 +29,13 @@ const statusLabels: Record<string, string> = {
   CANCELLED: "Cancelled",
 };
 
-export default async function CalendarPage() {
+export default async function CalendarPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ view?: string }>;
+}) {
+  const { view } = await searchParams;
+  const isWeekView = view === "week";
   const user = await getCurrentUser();
 
   if (!user?.id) {
@@ -37,16 +45,20 @@ export default async function CalendarPage() {
   const now = new Date();
   const startOfDay = new Date(now);
   startOfDay.setHours(0, 0, 0, 0);
+  if (isWeekView) {
+    const day = startOfDay.getDay();
+    startOfDay.setDate(startOfDay.getDate() - day);
+  }
 
-  const endOfDay = new Date(now);
-  endOfDay.setHours(23, 59, 59, 999);
+  const endOfDay = new Date(startOfDay);
+  endOfDay.setDate(endOfDay.getDate() + (isWeekView ? 7 : 1));
 
   const appointments = await prisma.booking.findMany({
     where: {
       userId: user.id,
       startAt: {
         gte: startOfDay,
-        lte: endOfDay,
+        lt: endOfDay,
       },
     },
     orderBy: {
@@ -112,13 +124,13 @@ export default async function CalendarPage() {
       <section className="overflow-hidden rounded-2xl border border-slate-800 bg-slate-950/70 shadow-xl">
         <div className="flex flex-col gap-4 border-b border-slate-800 p-5 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="font-semibold text-white">Today</h2>
+            <h2 className="font-semibold text-white">{isWeekView ? "This Week" : "Today"}</h2>
             <p className="mt-1 text-sm text-slate-500">{today}</p>
           </div>
 
           <div className="flex items-center gap-2">
-            <button type="button" className="rounded-lg border border-slate-800 bg-slate-900 px-3 py-2 text-sm font-medium text-slate-400 transition-colors hover:bg-slate-800 hover:text-white">Today</button>
-            <button type="button" className="rounded-lg border border-slate-800 bg-slate-900 px-3 py-2 text-sm font-medium text-slate-400 transition-colors hover:bg-slate-800 hover:text-white">Week</button>
+            <Link href="/dashboard/calendar" aria-current={!isWeekView ? "page" : undefined} className={`rounded-lg border px-3 py-2 text-sm font-medium transition-colors ${!isWeekView ? "border-blue-500/40 bg-blue-500/10 text-blue-300" : "border-slate-800 bg-slate-900 text-slate-400 hover:bg-slate-800 hover:text-white"}`}>Today</Link>
+            <Link href="/dashboard/calendar?view=week" aria-current={isWeekView ? "page" : undefined} className={`rounded-lg border px-3 py-2 text-sm font-medium transition-colors ${isWeekView ? "border-blue-500/40 bg-blue-500/10 text-blue-300" : "border-slate-800 bg-slate-900 text-slate-400 hover:bg-slate-800 hover:text-white"}`}>Week</Link>
           </div>
         </div>
 
