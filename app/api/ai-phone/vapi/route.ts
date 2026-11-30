@@ -483,6 +483,8 @@ async function hasVoiceMinutesAvailable(userId: string, plan: string | null | un
   });
 
   const isAdminAccount = user?.email?.toLowerCase() === "tawilabood8@gmail.com";
+  // Admin always uses the Pro allowance: 500 included minutes per month.
+  const effectivePlan = isAdminAccount ? "PRO" : plan;
 
   const now = Date.now();
   // Admin uses the same monthly included-minute allowance as a paid
@@ -534,7 +536,8 @@ async function hasVoiceMinutesAvailable(userId: string, plan: string | null | un
     };
   }
 
-  const planSupportsVoice = plan === "PRO" || plan === "BUSINESS";
+  const planSupportsVoice =
+    effectivePlan === "PRO" || effectivePlan === "BUSINESS";
   if (!planSupportsVoice) {
     return {
       allowed: false,
@@ -571,7 +574,7 @@ async function hasVoiceMinutesAvailable(userId: string, plan: string | null | un
   }
 
   if (usagePeriodStart && usagePeriodEnd) {
-    const includedVoiceMinutes = plan === "PRO" ? 500 : 200;
+    const includedVoiceMinutes = effectivePlan === "PRO" ? 500 : 200;
     const usage = await prisma.voiceUsage.aggregate({
       where: {
         userId,
@@ -823,8 +826,13 @@ PHONE CALL ENDING RULES:
         !user?.stripeSubscriptionId &&
         Boolean(user?.trialEndsAt && user.trialEndsAt.getTime() > Date.now());
 
-      const includedVoiceMinutes =
-        user?.plan === "PRO" ? 500 : user?.plan === "BUSINESS" ? 200 : 0;
+      const includedVoiceMinutes = isAdminAccount
+        ? 500
+        : user?.plan === "PRO"
+          ? 500
+          : user?.plan === "BUSINESS"
+            ? 200
+            : 0;
       const trialVoiceMinutes =
         user?.plan === "PRO" ? 30 : user?.plan === "BUSINESS" ? 15 : 0;
 
