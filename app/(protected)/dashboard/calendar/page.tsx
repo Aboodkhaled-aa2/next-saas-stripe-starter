@@ -1,10 +1,10 @@
 import Link from "next/link";
+import { CalendarAddAppointment } from "@/components/dashboard/calendar-add-appointment";
 
 import {
   CalendarDays,
   Clock3,
   MapPin,
-  Plus,
   UserRound,
 } from "lucide-react";
 
@@ -92,13 +92,7 @@ export default async function CalendarPage({
         heading="Calendar"
         text="Manage your cleaning appointments and keep your schedule organized."
       >
-        <button
-          type="button"
-          className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 text-sm font-semibold text-white transition-colors hover:bg-blue-500"
-        >
-          <Plus className="h-4 w-4" />
-          Add Appointment
-        </button>
+        <CalendarAddAppointment />
       </DashboardHeader>
 
       <div className="grid gap-4 sm:grid-cols-3">
