@@ -438,15 +438,24 @@ function getCallDurationSeconds(message: VapiMessage) {
   return Math.round((end - start) / 1000);
 }
 
+function isAdminVoiceAccount(user: {
+  role?: string | null;
+  email?: string | null;
+} | null | undefined) {
+  return (
+    user?.role === "ADMIN" ||
+    user?.email?.toLowerCase() === "tawilabood8@gmail.com"
+  );
+}
+
 async function hasActivePaidVoiceSubscription(userId: string) {
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: { role: true, stripeSubscriptionId: true },
+    select: { role: true, email: true, stripeSubscriptionId: true },
   });
 
-  // Admin access is role-based, not tied to a specific email address.
-  // This same gate controls both tool exposure and webhook tool execution.
-  if (user?.role === "ADMIN") {
+  // Use the same admin identity for tool access, minute allowance, and usage billing.
+  if (isAdminVoiceAccount(user)) {
     return true;
   }
 
@@ -475,6 +484,7 @@ async function hasVoiceMinutesAvailable(userId: string, plan: string | null | un
     where: { id: userId },
     select: {
       email: true,
+      role: true,
       stripeSubscriptionId: true,
       extraVoiceMinutes: true,
       trialStartedAt: true,
@@ -482,7 +492,7 @@ async function hasVoiceMinutesAvailable(userId: string, plan: string | null | un
     },
   });
 
-  const isAdminAccount = user?.email?.toLowerCase() === "tawilabood8@gmail.com";
+  const isAdminAccount = isAdminVoiceAccount(user);
   // Admin always uses the Pro allowance: 500 included minutes per month.
   const effectivePlan = isAdminAccount ? "PRO" : plan;
 
@@ -814,6 +824,7 @@ PHONE CALL ENDING RULES (HIGHEST PRIORITY):
         where: { id: configuration.businessProfile.userId },
         select: {
           email: true,
+          role: true,
           plan: true,
           stripeSubscriptionId: true,
           trialStartedAt: true,
@@ -822,8 +833,7 @@ PHONE CALL ENDING RULES (HIGHEST PRIORITY):
         },
       });
 
-      const isAdminAccount =
-        user?.email?.toLowerCase() === "tawilabood8@gmail.com";
+      const isAdminAccount = isAdminVoiceAccount(user);
       const trialActive =
         !isAdminAccount &&
         !user?.stripeSubscriptionId &&
