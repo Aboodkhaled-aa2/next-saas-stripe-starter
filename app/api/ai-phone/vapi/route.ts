@@ -441,12 +441,12 @@ function getCallDurationSeconds(message: VapiMessage) {
 async function hasActivePaidVoiceSubscription(userId: string) {
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: { email: true, stripeSubscriptionId: true },
+    select: { role: true, stripeSubscriptionId: true },
   });
 
-  // The designated admin account keeps full AI Phone testing access without
-  // requiring a paid Stripe subscription.
-  if (user?.email?.toLowerCase() === "tawilabood8@gmail.com") {
+  // Admin access is role-based, not tied to a specific email address.
+  // This same gate controls both tool exposure and webhook tool execution.
+  if (user?.role === "ADMIN") {
     return true;
   }
 
