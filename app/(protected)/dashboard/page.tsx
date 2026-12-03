@@ -154,7 +154,9 @@ export default async function DashboardPage() {
       })
     : null;
 
-  const isAdmin = user?.role === "ADMIN";
+  const isAdmin =
+    user?.role === "ADMIN" ||
+    user?.email?.toLowerCase() === "tawilabood8@gmail.com";
 
   const trialActive =
     Boolean(
