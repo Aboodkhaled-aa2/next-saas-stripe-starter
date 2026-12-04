@@ -499,8 +499,7 @@ export async function POST(request: Request) {
       );
     }
 
-    // Create or synchronize a dedicated persistent assistant for this customer.
-    const vapiHeaders = { Authorization: `Bearer ${env.VAPI_PRIVATE_API_KEY}`, Accept: "application/json", "Content-Type": "application/json" };
+    // Reuse the Vapi authorization headers declared above for assistant setup.
     const settings = await prisma.aIPhoneSettings.findUnique({ where: { businessProfileId: appProfile.id } });
     if (!settings) throw new Error("AI Phone settings were not found for this business.");
     const existingAssistantId = settings.vapiAssistantId?.trim() || "";
