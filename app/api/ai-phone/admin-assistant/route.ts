@@ -9,6 +9,9 @@ import { toolSchemas } from "../vapi/route";
 export const maxDuration = 60;
 
 const VAPI_BASE_URL = env.VAPI_API_BASE_URL || "https://api.vapi.ai";
+const ADMIN_PHONE_NUMBER = "+12076722426";
+const SIGNALWIRE_PHONE_ID = "c2d2022b-c7cc-4906-a0d6-79ecc84fc6b0";
+const EXPECTED_VAPI_SIP_CREDENTIAL_ID = "f3c91bc9-ba87-47de-b910-e90fb74b7bbe";
 const APP_BASE_URL =
   process.env.VERCEL_ENV === "preview" && process.env.VERCEL_URL
     ? `https://${process.env.VERCEL_URL}`
@@ -56,35 +59,140 @@ export async function POST() {
       );
     }
 
-    const profile = await prisma.businessProfile.findUnique({
-      where: { userId: user.id },
-      include: { aiPhoneSettings: true },
-    });
-    if (!profile?.aiPhoneSettings?.phoneNumber) {
+    if (
+      env.VAPI_SIGNALWIRE_CREDENTIAL_ID !== EXPECTED_VAPI_SIP_CREDENTIAL_ID
+    ) {
       return NextResponse.json(
-        { error: "No existing AI Phone number is assigned to the admin account." },
+        { error: "The configured Vapi SignalWire credential does not match the SIP destination already assigned to this SignalWire number. No changes were made." },
         { status: 409 },
       );
     }
 
-    const phone = await prisma.phoneNumber.findFirst({
-      where: {
-        userId: user.id,
-        phoneNumber: profile.aiPhoneSettings.phoneNumber,
-        status: "ACTIVE",
-      },
+    const profile = await prisma.businessProfile.findUnique({
+      where: { userId: user.id },
+      include: { aiPhoneSettings: true, user: { select: { role: true } } },
     });
-    const metadata = isRecord(phone?.metadata) ? phone.metadata : {};
-    const vapiPhoneNumberId =
-      typeof metadata.vapiPhoneNumberId === "string"
-        ? metadata.vapiPhoneNumberId
-        : "";
-    if (!phone || !vapiPhoneNumberId) {
+    if (!profile) {
       return NextResponse.json(
-        { error: "The existing number has not been imported into Vapi yet. No number was purchased." },
+        { error: "The admin business profile was not found." },
+        { status: 404 },
+      );
+    }
+
+    // Never claim a phone number already assigned to another account.
+    const existingOwner = await prisma.phoneNumber.findUnique({
+      where: { phoneNumber: ADMIN_PHONE_NUMBER },
+    });
+    if (existingOwner && existingOwner.userId !== user.id) {
+      return NextResponse.json(
+        { error: "This number is already assigned to another account. No reassignment was performed." },
         { status: 409 },
       );
     }
+    if (
+      existingOwner &&
+      existingOwner.providerId !== SIGNALWIRE_PHONE_ID
+    ) {
+      return NextResponse.json(
+        { error: "The saved SignalWire phone ID does not match the verified number record. No changes were made." },
+        { status: 409 },
+      );
+    }
+
+    // Reuse an existing Vapi import when present; otherwise import this already-owned
+    // SignalWire number. This endpoint never purchases or releases phone numbers.
+    const phoneList = await vapiRequest("/phone-number", { method: "GET" });
+    const phoneListItems = Array.isArray(phoneList)
+      ? phoneList
+      : isRecord(phoneList) && Array.isArray(phoneList.data)
+        ? phoneList.data
+        : [];
+    const importedPhone = phoneListItems.find(
+      (item: unknown) =>
+        isRecord(item) &&
+        (item.number === ADMIN_PHONE_NUMBER || item.numberE164 === ADMIN_PHONE_NUMBER),
+    );
+    let vapiPhoneNumberId =
+      isRecord(importedPhone) && typeof importedPhone.id === "string"
+        ? importedPhone.id
+        : "";
+
+    if (!vapiPhoneNumberId) {
+      const imported = await vapiRequest("/phone-number", {
+        method: "POST",
+        body: JSON.stringify({
+          provider: "byo-phone-number",
+          number: ADMIN_PHONE_NUMBER,
+          numberE164CheckEnabled: false,
+          credentialId: env.VAPI_SIGNALWIRE_CREDENTIAL_ID,
+          name: "Smart Cleaning Desk Admin Phone",
+          server: {
+            url: `${APP_BASE_URL}/api/ai-phone/vapi`,
+            timeoutSeconds: 30,
+            headers: { Authorization: `Bearer ${env.VAPI_WEBHOOK_SECRET}` },
+          },
+        }),
+      });
+      vapiPhoneNumberId =
+        isRecord(imported) && typeof imported.id === "string" ? imported.id : "";
+    }
+
+    if (!vapiPhoneNumberId) {
+      throw new Error("Vapi did not confirm the admin phone number import.");
+    }
+
+    let phone = existingOwner;
+    if (!phone) {
+      phone = await prisma.phoneNumber.create({
+        data: {
+          userId: user.id,
+          provider: "SIGNALWIRE",
+          providerId: SIGNALWIRE_PHONE_ID,
+          phoneNumber: ADMIN_PHONE_NUMBER,
+          countryCode: "US",
+          status: "ACTIVE",
+          metadata: {
+            provisioningStatus: "ADMIN_CONNECTED",
+            vapiPhoneNumberId,
+            vapiCredentialId: env.VAPI_SIGNALWIRE_CREDENTIAL_ID,
+            signalWireInboundResource: "Smart Cleaning Desk Vapi Inbound",
+          },
+        },
+      });
+    } else {
+      const previousMetadata = isRecord(phone.metadata) ? phone.metadata : {};
+      phone = await prisma.phoneNumber.update({
+        where: { id: phone.id },
+        data: {
+          status: "ACTIVE",
+          metadata: {
+            ...previousMetadata,
+            provisioningStatus: "ADMIN_CONNECTED",
+            vapiPhoneNumberId,
+            vapiCredentialId: env.VAPI_SIGNALWIRE_CREDENTIAL_ID,
+            signalWireInboundResource: "Smart Cleaning Desk Vapi Inbound",
+          },
+        },
+      });
+    }
+
+    const settings = await prisma.aIPhoneSettings.upsert({
+      where: { businessProfileId: profile.id },
+      create: {
+        businessProfileId: profile.id,
+        status: "ACTIVE",
+        provider: "Vapi",
+        phoneNumber: ADMIN_PHONE_NUMBER,
+        assistantName: "Smart Cleaning Desk Admin Assistant",
+        enabled: true,
+      },
+      update: {
+        status: "ACTIVE",
+        provider: "Vapi",
+        phoneNumber: ADMIN_PHONE_NUMBER,
+        enabled: true,
+      },
+    });
 
     const knowledge = {
       businessName: profile.businessName,
@@ -105,13 +213,13 @@ export async function POST() {
       additionalNotes: profile.additionalNotes,
     };
     const businessName = profile.businessName?.trim() || "our cleaning company";
-    const configuredGreeting = profile.aiPhoneSettings.greeting?.trim();
+    const configuredGreeting = settings.greeting?.trim();
     const greeting = configuredGreeting || "How can I help you today?";
     const firstMessage = greeting.toLowerCase().includes(businessName.toLowerCase())
       ? greeting
       : `Thank you for calling ${businessName}. ${greeting}`;
 
-    const existingAssistantId = profile.aiPhoneSettings.vapiAssistantId?.trim() || "";
+    const existingAssistantId = settings.vapiAssistantId?.trim() || "";
     let currentAssistant: unknown = null;
     let assistantExists = false;
 
@@ -202,14 +310,15 @@ export async function POST() {
     }
 
     await prisma.aIPhoneSettings.update({
-      where: { id: profile.aiPhoneSettings.id },
+      where: { id: settings.id },
       data: { vapiAssistantId: assistantId },
     });
 
     return NextResponse.json({
       success: true,
       assistantId,
-      phoneNumber: phone.phoneNumber,
+      phoneNumber: ADMIN_PHONE_NUMBER,
+      phoneNumberId: vapiPhoneNumberId,
       updatedExisting: assistantExists,
       model: "gpt-4o",
     });
