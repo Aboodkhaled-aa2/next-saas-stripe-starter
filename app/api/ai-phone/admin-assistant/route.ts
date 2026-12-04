@@ -112,10 +112,23 @@ export async function POST() {
       : `Thank you for calling ${businessName}. ${greeting}`;
 
     const existingAssistantId = profile.aiPhoneSettings.vapiAssistantId?.trim() || "";
+    const currentAssistant = existingAssistantId
+      ? await vapiRequest(`/assistant/${encodeURIComponent(existingAssistantId)}`, {
+          method: "GET",
+        })
+      : null;
+    const currentModel =
+      isRecord(currentAssistant) && isRecord(currentAssistant.model)
+        ? currentAssistant.model
+        : {};
+
     const assistantConfig = {
       name: profile.aiPhoneSettings.assistantName || "Smart Cleaning Desk Receptionist",
       firstMessage,
+      // Preserve existing nested model settings while explicitly synchronizing
+      // the provider, model, current business prompt, and server-side tools.
       model: {
+        ...currentModel,
         provider: "openai",
         model: "gpt-4o",
         messages: [
@@ -129,6 +142,12 @@ export async function POST() {
       serverMessages: ["end-of-call-report", "tool-calls"],
       server: {
         url: `${APP_BASE_URL}/api/ai-phone/vapi`,
+        timeoutSeconds: 30,
+        backoffPlan: {
+          type: "exponential",
+          maxRetries: 3,
+          baseDelaySeconds: 2,
+        },
         headers: { Authorization: `Bearer ${env.VAPI_WEBHOOK_SECRET}` },
       },
     };
