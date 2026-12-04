@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 type AIPhoneSettings = {
   phoneNumber: string | null;
   assistantName: string | null;
+  vapiAssistantId?: string | null;
   status: string;
   enabled: boolean;
 };
@@ -21,6 +22,7 @@ export default function PhoneNumberPage() {
   const [settings, setSettings] = useState<AIPhoneSettings | null>(null);
   const [loading, setLoading] = useState(true);
   const [activating, setActivating] = useState(false);
+  const [connectingAssistant, setConnectingAssistant] = useState(false);
   const [areaCode, setAreaCode] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -103,6 +105,49 @@ export default function PhoneNumberPage() {
       );
     } finally {
       setActivating(false);
+    }
+  }
+
+  async function connectStaticAssistant() {
+    if (connectingAssistant || !settings?.phoneNumber) return;
+
+    const confirmed = window.confirm(
+      "Create a Vapi assistant and connect it to your existing reception number? No phone number will be purchased."
+    );
+    if (!confirmed) return;
+
+    setConnectingAssistant(true);
+    setError("");
+    setNotice("");
+
+    try {
+      const response = await fetch("/api/ai-phone/admin-assistant", {
+        method: "POST",
+        cache: "no-store",
+      });
+      const data = (await response.json()) as AIPhoneResponse & {
+        assistantId?: string;
+        alreadyConnected?: boolean;
+      };
+
+      if (!response.ok) {
+        throw new Error(data.error || "Unable to connect the Vapi assistant.");
+      }
+
+      await loadSettings();
+      setNotice(
+        data.alreadyConnected
+          ? "A Vapi assistant is already connected to this number."
+          : "Vapi assistant created and connected to your existing number."
+      );
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Unable to connect the Vapi assistant."
+      );
+    } finally {
+      setConnectingAssistant(false);
     }
   }
 
@@ -189,6 +234,34 @@ export default function PhoneNumberPage() {
               )}
             </div>
           </div>
+
+          {!loading && hasNumber ? (
+            <div className="mt-6 border-t border-slate-800 pt-6">
+              <div className="mb-4">
+                <p className="text-sm font-medium text-slate-200">Vapi assistant</p>
+                <p className="mt-1 text-xs text-slate-500">
+                  {settings?.vapiAssistantId
+                    ? "A static assistant ID is saved for this number."
+                    : "No static assistant is connected yet."}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => void connectStaticAssistant()}
+                disabled={connectingAssistant || Boolean(settings?.vapiAssistantId)}
+                className="inline-flex h-11 items-center justify-center rounded-lg border border-blue-500/40 bg-blue-500/10 px-5 text-sm font-semibold text-blue-200 transition-colors hover:bg-blue-500/20 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {connectingAssistant
+                  ? "Creating and connecting assistant..."
+                  : settings?.vapiAssistantId
+                    ? "Vapi Assistant Connected"
+                    : "Generate & Connect Vapi Assistant"}
+              </button>
+              <p className="mt-3 text-xs leading-5 text-slate-500">
+                Uses only the existing number assigned to this admin account. It does not purchase or replace a phone number.
+              </p>
+            </div>
+          ) : null}
 
           {!loading ? (
             <div className="mt-6 border-t border-slate-800 pt-6">
