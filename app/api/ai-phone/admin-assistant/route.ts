@@ -1,0 +1,187 @@
+import { NextResponse } from "next/server";
+
+import { env } from "@/env.mjs";
+import { prisma } from "@/lib/db";
+import { getCurrentUser } from "@/lib/session";
+import { buildCustomerAgentSystemPrompt } from "@/lib/ai/customer-agent";
+import { toolSchemas } from "../vapi/route";
+
+export const maxDuration = 60;
+
+const VAPI_BASE_URL = env.VAPI_API_BASE_URL || "https://api.vapi.ai";
+const APP_BASE_URL =
+  process.env.VERCEL_ENV === "preview" && process.env.VERCEL_URL
+    ? `https://${process.env.VERCEL_URL}`
+    : process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : env.NEXT_PUBLIC_APP_URL || "https://smartcleaningdesk.com";
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
+async function vapiRequest(path: string, init: RequestInit) {
+  const response = await fetch(`${VAPI_BASE_URL}${path}`, {
+    ...init,
+    headers: {
+      Authorization: `Bearer ${env.VAPI_PRIVATE_API_KEY}`,
+      Accept: "application/json",
+      "Content-Type": "application/json",
+      ...(init.headers ?? {}),
+    },
+    cache: "no-store",
+    signal: AbortSignal.timeout(15000),
+  });
+  const payload = await response.json().catch(() => null);
+  if (!response.ok) {
+    const detail = isRecord(payload)
+      ? String(payload.message ?? payload.error ?? "")
+      : "";
+    throw new Error(`Vapi request failed (${response.status}). ${detail.slice(0, 250)}`);
+  }
+  return payload;
+}
+
+export async function POST() {
+  try {
+    const user = await getCurrentUser();
+    if (!user?.id || user.role !== "ADMIN") {
+      return NextResponse.json({ error: "Forbidden." }, { status: 403 });
+    }
+
+    if (!env.VAPI_PRIVATE_API_KEY || !env.VAPI_WEBHOOK_SECRET) {
+      return NextResponse.json(
+        { error: "Vapi API and webhook credentials are not configured." },
+        { status: 503 },
+      );
+    }
+
+    const profile = await prisma.businessProfile.findUnique({
+      where: { userId: user.id },
+      include: { aiPhoneSettings: true },
+    });
+    if (!profile?.aiPhoneSettings?.phoneNumber) {
+      return NextResponse.json(
+        { error: "No existing AI Phone number is assigned to the admin account." },
+        { status: 409 },
+      );
+    }
+
+    const phone = await prisma.phoneNumber.findFirst({
+      where: {
+        userId: user.id,
+        phoneNumber: profile.aiPhoneSettings.phoneNumber,
+        status: "ACTIVE",
+      },
+    });
+    const metadata = isRecord(phone?.metadata) ? phone.metadata : {};
+    const vapiPhoneNumberId =
+      typeof metadata.vapiPhoneNumberId === "string"
+        ? metadata.vapiPhoneNumberId
+        : "";
+    if (!phone || !vapiPhoneNumberId) {
+      return NextResponse.json(
+        { error: "The existing number has not been imported into Vapi yet. No number was purchased." },
+        { status: 409 },
+      );
+    }
+
+    if (profile.aiPhoneSettings.vapiAssistantId) {
+      return NextResponse.json(
+        {
+          success: true,
+          assistantId: profile.aiPhoneSettings.vapiAssistantId,
+          phoneNumber: phone.phoneNumber,
+          alreadyConnected: true,
+        },
+      );
+    }
+
+    const knowledge = {
+      businessName: profile.businessName,
+      businessPhone: profile.businessPhone,
+      businessEmail: profile.businessEmail,
+      websiteUrl: profile.websiteUrl,
+      services: profile.services,
+      serviceAreas: profile.serviceAreas,
+      pricing: profile.pricing,
+      businessHours: profile.businessHours,
+      paymentMethods: profile.paymentMethods,
+      bookingRules: profile.bookingRules,
+      cancellationPolicy: profile.cancellationPolicy,
+      reschedulingPolicy: profile.reschedulingPolicy,
+      aiInstructions: profile.aiInstructions,
+      aiTone: profile.aiTone,
+      humanHandoffInstructions: profile.humanHandoffInstructions,
+      additionalNotes: profile.additionalNotes,
+    };
+    const businessName = profile.businessName?.trim() || "our cleaning company";
+    const configuredGreeting = profile.aiPhoneSettings.greeting?.trim();
+    const greeting = configuredGreeting || "How can I help you today?";
+    const firstMessage = greeting.toLowerCase().includes(businessName.toLowerCase())
+      ? greeting
+      : `Thank you for calling ${businessName}. ${greeting}`;
+
+    const assistant = await vapiRequest("/assistant", {
+      method: "POST",
+      body: JSON.stringify({
+        name: profile.aiPhoneSettings.assistantName || "Smart Cleaning Desk Receptionist",
+        firstMessage,
+        model: {
+          provider: "openai",
+          model: "gpt-4o",
+          messages: [
+            {
+              role: "system",
+              content: buildCustomerAgentSystemPrompt(knowledge),
+            },
+          ],
+          tools: [...toolSchemas, { type: "endCall" }],
+        },
+        serverMessages: ["end-of-call-report", "tool-calls"],
+        server: {
+          url: `${APP_BASE_URL}/api/ai-phone/vapi`,
+          headers: { Authorization: `Bearer ${env.VAPI_WEBHOOK_SECRET}` },
+        },
+      }),
+    });
+
+    const assistantId = isRecord(assistant) && typeof assistant.id === "string"
+      ? assistant.id
+      : "";
+    if (!assistantId) {
+      throw new Error("Vapi did not return an assistant ID.");
+    }
+
+    try {
+      await vapiRequest(`/phone-number/${encodeURIComponent(vapiPhoneNumberId)}`, {
+        method: "PATCH",
+        body: JSON.stringify({ assistantId }),
+      });
+    } catch (error) {
+      await vapiRequest(`/assistant/${encodeURIComponent(assistantId)}`, {
+        method: "DELETE",
+      }).catch(() => null);
+      throw error;
+    }
+
+    await prisma.aIPhoneSettings.update({
+      where: { id: profile.aiPhoneSettings.id },
+      data: { vapiAssistantId: assistantId },
+    });
+
+    return NextResponse.json({
+      success: true,
+      assistantId,
+      phoneNumber: phone.phoneNumber,
+    });
+  } catch (error) {
+    console.error("[ADMIN VAPI ASSISTANT SETUP]", {
+      message: error instanceof Error ? error.message : "Unknown error",
+    });
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : "Unable to connect the Vapi assistant." },
+      { status: 500 },
+    );
+  }
+}
