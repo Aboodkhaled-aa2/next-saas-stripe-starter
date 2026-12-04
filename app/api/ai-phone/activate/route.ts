@@ -4,6 +4,8 @@ import { env } from "@/env.mjs";
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
 import { getUserSubscriptionPlan } from "@/lib/subscription";
+import { buildCustomerAgentSystemPrompt } from "@/lib/ai/customer-agent";
+import { toolSchemas } from "./vapi/route";
 
 export const maxDuration = 60;
 
@@ -232,6 +234,11 @@ export async function POST(request: Request) {
         id: true,
         businessName: true,
         onboardingCompleted: true,
+        businessPhone: true, businessEmail: true, websiteUrl: true,
+        services: true, serviceAreas: true, pricing: true, businessHours: true,
+        paymentMethods: true, bookingRules: true, cancellationPolicy: true,
+        reschedulingPolicy: true, aiInstructions: true, aiTone: true,
+        humanHandoffInstructions: true, additionalNotes: true,
       },
     });
 
@@ -492,11 +499,35 @@ export async function POST(request: Request) {
       );
     }
 
-    // Reapply routing on retries too; this operation is safe to repeat for the same number.
-    await finishSignalWireRouting(
-      provisioning.phone.providerId,
-      metadata.callRelayScriptUrl,
-    );
+    // Create or synchronize a dedicated persistent assistant for this customer.
+    const vapiHeaders = { Authorization: `Bearer ${env.VAPI_PRIVATE_API_KEY}`, Accept: "application/json", "Content-Type": "application/json" };
+    const settings = await prisma.aIPhoneSettings.findUnique({ where: { businessProfileId: appProfile.id } });
+    if (!settings) throw new Error("AI Phone settings were not found for this business.");
+    const existingAssistantId = settings.vapiAssistantId?.trim() || "";
+    let currentAssistant: unknown = null;
+    let assistantExists = false;
+    if (existingAssistantId) {
+      try {
+        currentAssistant = await providerRequest(`${VAPI_BASE_URL}/assistant/${encodeURIComponent(existingAssistantId)}`, { method: "GET", headers: vapiHeaders }, "Vapi");
+        assistantExists = true;
+      } catch (error) {
+        if (!(error instanceof ProviderError) || error.status !== 404) throw error;
+      }
+    }
+    const currentModel = isRecord(currentAssistant) && isRecord(currentAssistant.model) ? currentAssistant.model : {};
+    const businessName = appProfile.businessName?.trim() || "your cleaning company";
+    const greeting = settings.greeting?.trim() || "How can I help you today?";
+    const firstMessage = greeting.toLowerCase().includes(businessName.toLowerCase()) ? greeting : `Thank you for calling ${businessName}. ${greeting}`;
+    const knowledge = { businessName: appProfile.businessName, businessPhone: appProfile.businessPhone, businessEmail: appProfile.businessEmail, websiteUrl: appProfile.websiteUrl, services: appProfile.services, serviceAreas: appProfile.serviceAreas, pricing: appProfile.pricing, businessHours: appProfile.businessHours, paymentMethods: appProfile.paymentMethods, bookingRules: appProfile.bookingRules, cancellationPolicy: appProfile.cancellationPolicy, reschedulingPolicy: appProfile.reschedulingPolicy, aiInstructions: appProfile.aiInstructions, aiTone: appProfile.aiTone, humanHandoffInstructions: appProfile.humanHandoffInstructions, additionalNotes: appProfile.additionalNotes };
+    const assistantConfig = { name: settings.assistantName || `${businessName} Receptionist`, firstMessage, model: { ...currentModel, provider: "openai", model: "gpt-4o", messages: [{ role: "system", content: buildCustomerAgentSystemPrompt(knowledge) }], tools: [...toolSchemas, { type: "endCall" }] }, serverMessages: ["end-of-call-report", "tool-calls"], server: { url: VAPI_WEBHOOK_URL, timeoutSeconds: 30, backoffPlan: { type: "exponential", maxRetries: 3, baseDelaySeconds: 2 }, headers: { Authorization: `Bearer ${env.VAPI_WEBHOOK_SECRET}` } } };
+    const assistant = await providerRequest(assistantExists ? `${VAPI_BASE_URL}/assistant/${encodeURIComponent(existingAssistantId)}` : `${VAPI_BASE_URL}/assistant`, { method: assistantExists ? "PATCH" : "POST", headers: vapiHeaders, body: JSON.stringify(assistantConfig) }, "Vapi");
+    const assistantId = getString(assistant?.id) || existingAssistantId;
+    if (!assistantId) throw new Error("Vapi did not return a persistent assistant ID.");
+    await providerRequest(`${VAPI_BASE_URL}/phone-number/${encodeURIComponent(metadata.vapiPhoneNumberId)}`, { method: "PATCH", headers: vapiHeaders, body: JSON.stringify({ assistantId }) }, "Vapi");
+    const verifiedPhone = await providerRequest(`${VAPI_BASE_URL}/phone-number/${encodeURIComponent(metadata.vapiPhoneNumberId)}`, { method: "GET", headers: vapiHeaders }, "Vapi");
+    if (!isRecord(verifiedPhone) || verifiedPhone.assistantId !== assistantId) throw new Error("Vapi verification failed: the customer phone is not attached to its dedicated assistant.");
+    await prisma.aIPhoneSettings.update({ where: { id: settings.id }, data: { vapiAssistantId: assistantId } });
+    await finishSignalWireRouting(provisioning.phone.providerId, metadata.callRelayScriptUrl);
 
     await prisma.$transaction([
       prisma.phoneNumber.update({
@@ -535,6 +566,7 @@ export async function POST(request: Request) {
         assistantName: true,
         status: true,
         enabled: true,
+        vapiAssistantId: true,
       },
     });
 
