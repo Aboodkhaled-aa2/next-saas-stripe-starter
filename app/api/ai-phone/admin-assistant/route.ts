@@ -112,11 +112,27 @@ export async function POST() {
       : `Thank you for calling ${businessName}. ${greeting}`;
 
     const existingAssistantId = profile.aiPhoneSettings.vapiAssistantId?.trim() || "";
-    const currentAssistant = existingAssistantId
-      ? await vapiRequest(`/assistant/${encodeURIComponent(existingAssistantId)}`, {
-          method: "GET",
-        })
-      : null;
+    let currentAssistant: unknown = null;
+    let assistantExists = false;
+
+    if (existingAssistantId) {
+      try {
+        currentAssistant = await vapiRequest(
+          `/assistant/${encodeURIComponent(existingAssistantId)}`,
+          { method: "GET" },
+        );
+        assistantExists = true;
+      } catch (error) {
+        // The admin may have deleted the assistant directly in Vapi.
+        // If the saved ID is stale, create a replacement and attach it to
+        // the same existing phone number below.
+        if (!(error instanceof Error) || !/failed \(404\)/.test(error.message)) {
+          throw error;
+        }
+        console.warn("[ADMIN VAPI ASSISTANT SETUP] Saved assistant ID no longer exists; creating a replacement.");
+      }
+    }
+
     const currentModel =
       isRecord(currentAssistant) && isRecord(currentAssistant.model)
         ? currentAssistant.model
@@ -155,11 +171,11 @@ export async function POST() {
     // BOOM is an explicit sync action: update the saved assistant instead of
     // treating an existing ID as proof that its model and webhook are current.
     const assistant = await vapiRequest(
-      existingAssistantId
+      assistantExists
         ? `/assistant/${encodeURIComponent(existingAssistantId)}`
         : "/assistant",
       {
-        method: existingAssistantId ? "PATCH" : "POST",
+        method: assistantExists ? "PATCH" : "POST",
         body: JSON.stringify(assistantConfig),
       },
     );
@@ -177,7 +193,7 @@ export async function POST() {
         body: JSON.stringify({ assistantId }),
       });
     } catch (error) {
-      if (!existingAssistantId) {
+      if (!assistantExists) {
         await vapiRequest(`/assistant/${encodeURIComponent(assistantId)}`, {
           method: "DELETE",
         }).catch(() => null);
@@ -194,7 +210,7 @@ export async function POST() {
       success: true,
       assistantId,
       phoneNumber: phone.phoneNumber,
-      updatedExisting: Boolean(existingAssistantId),
+      updatedExisting: assistantExists,
       model: "gpt-4o",
     });
   } catch (error) {
