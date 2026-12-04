@@ -440,6 +440,7 @@ model AIPhoneSettings {
   phoneNumber String?
 
   assistantName String?
+  vapiAssistantId String? @unique
   greeting     String?
   enabled      Boolean @default(false)
 
