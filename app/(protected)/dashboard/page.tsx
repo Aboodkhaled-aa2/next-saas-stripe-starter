@@ -18,6 +18,7 @@ import { stripe } from "@/lib/stripe";
 import { constructMetadata } from "@/lib/utils";
 import { Card, CardContent } from "@/components/ui/card";
 import { TrialDemoPhoneCard } from "@/components/dashboard/trial-demo-phone-card";
+import { AdminBoomButton } from "@/components/dashboard/admin-boom-button";
 
 export const metadata = constructMetadata({
   title: "Dashboard – Smart Cleaning Desk",
@@ -416,6 +417,16 @@ export default async function DashboardPage() {
             leads, bookings, and follow-ups.
           </p>
         </div>
+
+        {isAdmin ? (
+          <section className="rounded-2xl border border-emerald-500/20 bg-slate-950/70 p-5">
+            <div className="mb-3">
+              <h2 className="text-sm font-semibold text-emerald-200">Admin tools</h2>
+              <p className="mt-1 text-xs text-slate-400">Create and connect the Vapi receptionist using the existing admin phone number.</p>
+            </div>
+            <AdminBoomButton />
+          </section>
+        ) : null}
 
         <Card className="overflow-hidden border-blue-500/20 bg-gradient-to-br from-blue-950/50 via-slate-950 to-slate-950 text-white shadow-2xl shadow-blue-950/20">
           <CardContent className="p-6 sm:p-8">
