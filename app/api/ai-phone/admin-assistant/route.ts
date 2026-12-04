@@ -190,6 +190,7 @@ export async function POST() {
         status: "ACTIVE",
         provider: "Vapi",
         phoneNumber: ADMIN_PHONE_NUMBER,
+        assistantName: "Smart Cleaning Desk Admin Assistant",
         enabled: true,
       },
     });
@@ -307,6 +308,25 @@ export async function POST() {
         }).catch(() => null);
       }
       throw error;
+    }
+
+    const [verifiedPhone, verifiedAssistant] = await Promise.all([
+      vapiRequest(`/phone-number/${encodeURIComponent(vapiPhoneNumberId)}`, {
+        method: "GET",
+      }),
+      vapiRequest(`/assistant/${encodeURIComponent(assistantId)}`, {
+        method: "GET",
+      }),
+    ]);
+    if (
+      !isRecord(verifiedPhone) ||
+      verifiedPhone.assistantId !== assistantId ||
+      !isRecord(verifiedAssistant) ||
+      !isRecord(verifiedAssistant.model) ||
+      verifiedAssistant.model.provider !== "openai" ||
+      verifiedAssistant.model.model !== "gpt-4o"
+    ) {
+      throw new Error("Vapi verification failed: the phone number, assistant, or GPT-4o model did not match. The connection was not reported as successful.");
     }
 
     await prisma.aIPhoneSettings.update({
