@@ -9,7 +9,7 @@ export function AdminBoomButton() {
   async function run() {
     if (loading) return;
     const confirmed = window.confirm(
-      "Create a Vapi assistant and connect it to the existing admin reception number? No phone number will be purchased or replaced."
+      "Synchronize the admin Vapi receptionist to GPT-4o and reconnect the same existing phone number? No phone number will be purchased or replaced."
     );
     if (!confirmed) return;
 
@@ -23,14 +23,16 @@ export function AdminBoomButton() {
       const data = (await response.json()) as {
         error?: string;
         alreadyConnected?: boolean;
+        updatedExisting?: boolean;
+        model?: string;
       };
       if (!response.ok) {
         throw new Error(data.error || "Unable to connect the Vapi assistant.");
       }
       setMessage(
-        data.alreadyConnected
-          ? "Vapi assistant is already connected."
-          : "Vapi assistant created and connected to the existing number."
+        data.updatedExisting
+          ? "Existing admin assistant updated to GPT-4o and reconnected to the same number."
+          : "Admin assistant created with GPT-4o and connected to the existing number."
       );
     } catch (error) {
       setMessage(
