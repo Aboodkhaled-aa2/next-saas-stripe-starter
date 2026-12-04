@@ -145,40 +145,59 @@ export async function createBooking(input: CreateBookingInput) {
     }
   }
 
-  const conflicts = await findBookingConflicts(
-    input.userId,
-    {
-      startAt: input.startAt,
-      endAt,
-    },
-    input.employeeId,
-    input.travelBufferMinutes ?? 0,
-  );
+  return prisma.$transaction(async (tx) => {
+    // Serialize booking creation per business so simultaneous requests cannot
+    // both pass the conflict check before either appointment is inserted.
+    await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${input.userId}))`;
 
-  if (conflicts.length > 0) {
-    throw new Error("The requested booking time conflicts with an existing booking.");
-  }
+    const bufferMs = Math.max(0, input.travelBufferMinutes ?? 0) * 60_000;
+    const candidates = await tx.booking.findMany({
+      where: {
+        userId: input.userId,
+        status: { not: "CANCELLED" },
+        startAt: { lt: new Date(endAt.getTime() + bufferMs) },
+        endAt: { gt: new Date(input.startAt.getTime() - bufferMs) },
+        ...(input.employeeId ? { employeeId: input.employeeId } : {}),
+      },
+      orderBy: { startAt: "asc" },
+    });
 
-  return prisma.booking.create({
-    data: {
-      userId: input.userId,
-      customerId: input.customerId ?? null,
-      customerName: input.customerName,
-      customerPhone: input.customerPhone ?? null,
-      customerEmail: input.customerEmail ?? null,
-      address: input.address ?? null,
-      service: input.service,
-      propertyType: input.propertyType ?? null,
-      bedrooms: input.bedrooms ?? null,
-      bathrooms: input.bathrooms ?? null,
-      propertySize: input.propertySize ?? null,
-      notes: input.notes ?? null,
-      startAt: input.startAt,
-      endAt,
-      durationMinutes: input.durationMinutes,
-      travelBufferMinutes: input.travelBufferMinutes ?? 0,
-      employeeId: input.employeeId ?? null,
-      status: input.status ?? BookingStatus.PENDING,
-    },
+    const conflicts = candidates.filter((booking) => {
+      const existingBufferMs =
+        Math.max(0, booking.travelBufferMinutes) * 60_000;
+      return (
+        booking.startAt.getTime() - existingBufferMs <
+          endAt.getTime() + bufferMs &&
+        booking.endAt.getTime() + existingBufferMs >
+          input.startAt.getTime() - bufferMs
+      );
+    });
+
+    if (conflicts.length > 0) {
+      throw new Error("The requested booking time conflicts with an existing booking.");
+    }
+
+    return tx.booking.create({
+      data: {
+        userId: input.userId,
+        customerId: input.customerId ?? null,
+        customerName: input.customerName,
+        customerPhone: input.customerPhone ?? null,
+        customerEmail: input.customerEmail ?? null,
+        address: input.address ?? null,
+        service: input.service,
+        propertyType: input.propertyType ?? null,
+        bedrooms: input.bedrooms ?? null,
+        bathrooms: input.bathrooms ?? null,
+        propertySize: input.propertySize ?? null,
+        notes: input.notes ?? null,
+        startAt: input.startAt,
+        endAt,
+        durationMinutes: input.durationMinutes,
+        travelBufferMinutes: input.travelBufferMinutes ?? 0,
+        employeeId: input.employeeId ?? null,
+        status: input.status ?? BookingStatus.PENDING,
+      },
+    });
   });
 }
