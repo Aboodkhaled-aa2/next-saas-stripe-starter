@@ -248,7 +248,7 @@ export async function POST() {
         : {};
 
     const assistantConfig = {
-      name: profile.aiPhoneSettings.assistantName || "Smart Cleaning Desk Receptionist",
+      name: settings.assistantName || "Smart Cleaning Desk Admin Assistant",
       firstMessage,
       // Preserve existing nested model settings while explicitly synchronizing
       // the provider, model, current business prompt, and server-side tools.
