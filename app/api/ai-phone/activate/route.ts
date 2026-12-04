@@ -5,7 +5,7 @@ import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
 import { getUserSubscriptionPlan } from "@/lib/subscription";
 import { buildCustomerAgentSystemPrompt } from "@/lib/ai/customer-agent";
-import { toolSchemas } from "./vapi/route";
+import { toolSchemas } from "../vapi/route";
 
 export const maxDuration = 60;
 
