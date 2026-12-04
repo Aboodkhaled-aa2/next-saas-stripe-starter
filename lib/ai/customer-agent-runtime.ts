@@ -2,6 +2,7 @@ import "server-only";
 
 import { openai } from "@/lib/openai";
 import { prisma } from "@/lib/db";
+import { stripe } from "@/lib/stripe";
 import {
   buildCustomerAgentSystemPrompt,
   type CustomerAgentBusinessProfile,
@@ -454,29 +455,37 @@ async function hasActiveBookingAccess(userId: string) {
     where: { id: userId },
     select: {
       role: true,
-      stripePriceId: true,
-      stripeCurrentPeriodEnd: true,
+      email: true,
+      stripeSubscriptionId: true,
     },
   });
 
-  if (user?.role === "ADMIN") {
+  // Keep booking-tool authorization aligned with the Vapi webhook:
+  // the admin account is allowed, and paid access is verified against
+  // the actual Stripe subscription rather than potentially stale DB fields.
+  if (
+    user?.role === "ADMIN" ||
+    user?.email?.toLowerCase() === "tawilabood8@gmail.com"
+  ) {
     return true;
   }
 
-  if (!user?.stripePriceId || !user.stripeCurrentPeriodEnd) {
+  if (!user?.stripeSubscriptionId) {
     return false;
   }
 
-  if (user.stripeCurrentPeriodEnd.getTime() + 86_400_000 <= Date.now()) {
+  try {
+    const subscription = await stripe.subscriptions.retrieve(
+      user.stripeSubscriptionId,
+    );
+    return ["active", "trialing"].includes(subscription.status);
+  } catch (error) {
+    console.error("[CUSTOMER AGENT SUBSCRIPTION CHECK FAILED]", {
+      userId,
+      errorName: error instanceof Error ? error.name : "UnknownError",
+    });
     return false;
   }
-
-  return [
-    process.env.NEXT_PUBLIC_STRIPE_BUSINESS_MONTHLY_PLAN_ID,
-    process.env.NEXT_PUBLIC_STRIPE_BUSINESS_YEARLY_PLAN_ID,
-    process.env.NEXT_PUBLIC_STRIPE_PRO_MONTHLY_PLAN_ID,
-    process.env.NEXT_PUBLIC_STRIPE_PRO_YEARLY_PLAN_ID,
-  ].includes(user.stripePriceId);
 }
 
 export type CustomerAgentToolCall = {
