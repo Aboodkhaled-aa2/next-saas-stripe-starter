@@ -18,7 +18,7 @@ const APP_BASE_URL =
       : env.NEXT_PUBLIC_APP_URL || "https://www.smartcleaningdesk.com";
 const VAPI_WEBHOOK_URL = `${APP_BASE_URL}/api/ai-phone/vapi`;
 
-const toolSchemas = [
+export const toolSchemas = [
   {
     type: "function",
     function: {
