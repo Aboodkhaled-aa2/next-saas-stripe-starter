@@ -37,7 +37,7 @@ async function vapiRequest(path: string, init: RequestInit) {
     const detail = isRecord(payload)
       ? String(payload.message ?? payload.error ?? "")
       : "";
-    throw new Error(`Vapi request failed (${response.status}). ${detail.slice(0, 250)}`);
+    throw new Error(`Vapi ${init.method ?? "GET"} ${path} failed (${response.status}). ${detail.slice(0, 250)}`);
   }
   return payload;
 }
