@@ -250,6 +250,10 @@ type VapiMessage = {
       number?: string | null;
     } | null;
     phoneNumberId?: string | null;
+    assistantId?: string | null;
+    durationSeconds?: number | null;
+    durationMs?: number | null;
+    endedReason?: string | null;
   } | null;
   startedAt?: string | null;
   endedAt?: string | null;
@@ -258,6 +262,10 @@ type VapiMessage = {
     number?: string | null;
   } | null;
   phoneNumberId?: string | null;
+  assistantId?: string | null;
+  durationSeconds?: number | null;
+  durationMs?: number | null;
+  endedReason?: string | null;
   toolCallList?: Array<{
     id?: string;
     name?: string;
@@ -342,16 +350,27 @@ async function getBusinessByVapiPhoneNumberId(vapiPhoneNumberId: string) {
   return getBusinessByPhone(phone.phoneNumber);
 }
 
+async function getBusinessByAssistantId(assistantId: string) {
+  if (!assistantId) return null;
+
+  return prisma.aIPhoneSettings.findFirst({
+    where: { vapiAssistantId: assistantId },
+    include: { businessProfile: true },
+  });
+}
+
 async function getBusinessForMessage(message: VapiMessage) {
   const vapiPhoneNumberId = getVapiPhoneNumberId(message);
   if (vapiPhoneNumberId) {
     const configuration = await getBusinessByVapiPhoneNumberId(vapiPhoneNumberId);
-    if (configuration?.businessProfile) {
-      return configuration;
-    }
+    if (configuration?.businessProfile) return configuration;
   }
 
-  return getBusinessByPhone(getCalledNumber(message));
+  const phoneConfiguration = await getBusinessByPhone(getCalledNumber(message));
+  if (phoneConfiguration?.businessProfile) return phoneConfiguration;
+
+  const assistantId = message.call?.assistantId?.trim() || message.assistantId?.trim() || "";
+  return getBusinessByAssistantId(assistantId);
 }
 
 function buildKnowledge(
@@ -415,10 +434,14 @@ function normalizeToolCalls(message: VapiMessage) {
 
 
 function getCallDurationSeconds(message: VapiMessage) {
-  const duration = message.call?.duration;
+  const duration = message.call?.duration ?? message.call?.durationSeconds ?? message.durationSeconds;
+  const durationMs = message.call?.durationMs ?? message.durationMs;
 
   if (typeof duration === "number" && Number.isFinite(duration) && duration >= 0) {
     return Math.round(duration);
+  }
+  if (typeof durationMs === "number" && Number.isFinite(durationMs) && durationMs >= 0) {
+    return Math.round(durationMs / 1000);
   }
 
   const startedAt = message.call?.startedAt ?? message.startedAt;
@@ -649,11 +672,20 @@ export async function POST(request: Request) {
     const message = body.message;
 
     if (!message?.type) {
+      console.error("[VAPI WEBHOOK INVALID PAYLOAD]", { hasMessage: Boolean(message) });
       return NextResponse.json(
         { error: "Invalid Vapi webhook payload." },
         { status: 400 },
       );
     }
+
+    console.info("[VAPI WEBHOOK RECEIVED]", {
+      messageType: message.type,
+      callId: message.call?.id ?? null,
+      assistantId: message.call?.assistantId ?? message.assistantId ?? null,
+      phoneNumberId: getVapiPhoneNumberId(message) || null,
+      hasCalledNumber: Boolean(getCalledNumber(message)),
+    });
 
     // Resolve the tenant from Vapi's immutable imported phone-number ID first.
     // Fall back to the E.164 number for older webhook payloads.
@@ -796,10 +828,17 @@ PHONE CALL ENDING RULES (HIGHEST PRIORITY):
       const callId = message.call?.id?.trim();
 
       if (!callId) {
+        console.error("[VAPI END REPORT INVALID]", { reason: "missing_call_id" });
         return NextResponse.json({ error: "Missing Vapi call ID." }, { status: 400 });
       }
 
       const durationSeconds = getCallDurationSeconds(message);
+      console.info("[VAPI END REPORT PARSED]", {
+        callId,
+        durationSeconds,
+        hasStartedAt: Boolean(message.call?.startedAt ?? message.startedAt),
+        hasEndedAt: Boolean(message.call?.endedAt ?? message.endedAt),
+      });
 
       if (durationSeconds === null) {
         return NextResponse.json(

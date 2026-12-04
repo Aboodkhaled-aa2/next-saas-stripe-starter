@@ -86,17 +86,6 @@ export async function POST() {
       );
     }
 
-    if (profile.aiPhoneSettings.vapiAssistantId) {
-      return NextResponse.json(
-        {
-          success: true,
-          assistantId: profile.aiPhoneSettings.vapiAssistantId,
-          phoneNumber: phone.phoneNumber,
-          alreadyConnected: true,
-        },
-      );
-    }
-
     const knowledge = {
       businessName: profile.businessName,
       businessPhone: profile.businessPhone,
@@ -122,33 +111,62 @@ export async function POST() {
       ? greeting
       : `Thank you for calling ${businessName}. ${greeting}`;
 
-    const assistant = await vapiRequest("/assistant", {
-      method: "POST",
-      body: JSON.stringify({
-        name: profile.aiPhoneSettings.assistantName || "Smart Cleaning Desk Receptionist",
-        firstMessage,
-        model: {
-          provider: "openai",
-          model: "gpt-4o",
-          messages: [
-            {
-              role: "system",
-              content: buildCustomerAgentSystemPrompt(knowledge),
-            },
-          ],
-          tools: [...toolSchemas, { type: "endCall" }],
+    const existingAssistantId = profile.aiPhoneSettings.vapiAssistantId?.trim() || "";
+    const currentAssistant = existingAssistantId
+      ? await vapiRequest(`/assistant/${encodeURIComponent(existingAssistantId)}`, {
+          method: "GET",
+        })
+      : null;
+    const currentModel =
+      isRecord(currentAssistant) && isRecord(currentAssistant.model)
+        ? currentAssistant.model
+        : {};
+
+    const assistantConfig = {
+      name: profile.aiPhoneSettings.assistantName || "Smart Cleaning Desk Receptionist",
+      firstMessage,
+      // Preserve existing nested model settings while explicitly synchronizing
+      // the provider, model, current business prompt, and server-side tools.
+      model: {
+        ...currentModel,
+        provider: "openai",
+        model: "gpt-4o",
+        messages: [
+          {
+            role: "system",
+            content: buildCustomerAgentSystemPrompt(knowledge),
+          },
+        ],
+        tools: [...toolSchemas, { type: "endCall" }],
+      },
+      serverMessages: ["end-of-call-report", "tool-calls"],
+      server: {
+        url: `${APP_BASE_URL}/api/ai-phone/vapi`,
+        timeoutSeconds: 30,
+        backoffPlan: {
+          type: "exponential",
+          maxRetries: 3,
+          baseDelaySeconds: 2,
         },
-        serverMessages: ["end-of-call-report", "tool-calls"],
-        server: {
-          url: `${APP_BASE_URL}/api/ai-phone/vapi`,
-          headers: { Authorization: `Bearer ${env.VAPI_WEBHOOK_SECRET}` },
-        },
-      }),
-    });
+        headers: { Authorization: `Bearer ${env.VAPI_WEBHOOK_SECRET}` },
+      },
+    };
+
+    // BOOM is an explicit sync action: update the saved assistant instead of
+    // treating an existing ID as proof that its model and webhook are current.
+    const assistant = await vapiRequest(
+      existingAssistantId
+        ? `/assistant/${encodeURIComponent(existingAssistantId)}`
+        : "/assistant",
+      {
+        method: existingAssistantId ? "PATCH" : "POST",
+        body: JSON.stringify(assistantConfig),
+      },
+    );
 
     const assistantId = isRecord(assistant) && typeof assistant.id === "string"
       ? assistant.id
-      : "";
+      : existingAssistantId;
     if (!assistantId) {
       throw new Error("Vapi did not return an assistant ID.");
     }
@@ -159,9 +177,11 @@ export async function POST() {
         body: JSON.stringify({ assistantId }),
       });
     } catch (error) {
-      await vapiRequest(`/assistant/${encodeURIComponent(assistantId)}`, {
-        method: "DELETE",
-      }).catch(() => null);
+      if (!existingAssistantId) {
+        await vapiRequest(`/assistant/${encodeURIComponent(assistantId)}`, {
+          method: "DELETE",
+        }).catch(() => null);
+      }
       throw error;
     }
 
@@ -174,6 +194,8 @@ export async function POST() {
       success: true,
       assistantId,
       phoneNumber: phone.phoneNumber,
+      updatedExisting: Boolean(existingAssistantId),
+      model: "gpt-4o",
     });
   } catch (error) {
     console.error("[ADMIN VAPI ASSISTANT SETUP]", {

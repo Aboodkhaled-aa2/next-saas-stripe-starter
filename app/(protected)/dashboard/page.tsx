@@ -159,17 +159,23 @@ export default async function DashboardPage() {
     user?.role === "ADMIN" ||
     user?.email?.toLowerCase() === "tawilabood8@gmail.com";
 
+  // Admin usage is always billed against its 500-minute monthly allowance,
+  // never against the internal customer trial bucket.
   const trialActive =
+    !isAdmin &&
     Boolean(
       billingUser?.trialEndsAt &&
         billingUser.trialEndsAt.getTime() > Date.now(),
-    ) && !billingUser?.stripeSubscriptionId;
+    ) &&
+    !billingUser?.stripeSubscriptionId;
 
   const trialExpired =
+    !isAdmin &&
     Boolean(
       billingUser?.trialEndsAt &&
         billingUser.trialEndsAt.getTime() <= Date.now(),
-    ) && !billingUser?.stripeSubscriptionId;
+    ) &&
+    !billingUser?.stripeSubscriptionId;
 
   const trialDaysRemaining = billingUser?.trialEndsAt
     ? Math.max(
