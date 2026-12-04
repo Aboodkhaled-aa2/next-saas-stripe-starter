@@ -187,11 +187,52 @@ export async function POST() {
       throw new Error("Vapi did not return an assistant ID.");
     }
 
+    // Verify the persisted assistant configuration instead of trusting the
+    // PATCH response. Vapi may accept a request without retaining every field.
+    const verifiedAssistant = await vapiRequest(
+      `/assistant/${encodeURIComponent(assistantId)}`,
+      { method: "GET" },
+    );
+    const verifiedModel =
+      isRecord(verifiedAssistant) && isRecord(verifiedAssistant.model)
+        ? verifiedAssistant.model
+        : {};
+    if (
+      verifiedModel.provider !== "openai" ||
+      verifiedModel.model !== "gpt-4o"
+    ) {
+      throw new Error(
+        `Vapi assistant verification failed: expected openai/gpt-4o, received ${String(verifiedModel.provider ?? "unknown")}/${String(verifiedModel.model ?? "unknown")}.`,
+      );
+    }
+
+    const verifiedServer =
+      isRecord(verifiedAssistant) && isRecord(verifiedAssistant.server)
+        ? verifiedAssistant.server
+        : {};
+    if (verifiedServer.url !== `${APP_BASE_URL}/api/ai-phone/vapi`) {
+      throw new Error("Vapi assistant verification failed: the webhook URL was not saved.");
+    }
+
     try {
       await vapiRequest(`/phone-number/${encodeURIComponent(vapiPhoneNumberId)}`, {
         method: "PATCH",
         body: JSON.stringify({ assistantId }),
       });
+
+      // Confirm the existing number now points to this exact assistant.
+      const verifiedPhone = await vapiRequest(
+        `/phone-number/${encodeURIComponent(vapiPhoneNumberId)}`,
+        { method: "GET" },
+      );
+      if (
+        !isRecord(verifiedPhone) ||
+        verifiedPhone.assistantId !== assistantId
+      ) {
+        throw new Error(
+          "Vapi phone-number verification failed: the existing number is not connected to the synchronized assistant.",
+        );
+      }
     } catch (error) {
       if (!assistantExists) {
         await vapiRequest(`/assistant/${encodeURIComponent(assistantId)}`, {
@@ -208,10 +249,13 @@ export async function POST() {
 
     return NextResponse.json({
       success: true,
+      verified: true,
       assistantId,
       phoneNumber: phone.phoneNumber,
       updatedExisting: assistantExists,
       model: "gpt-4o",
+      phoneNumberConnected: true,
+      webhookVerified: true,
     });
   } catch (error) {
     console.error("[ADMIN VAPI ASSISTANT SETUP]", {
