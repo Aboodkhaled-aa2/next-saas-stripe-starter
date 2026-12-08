@@ -3,6 +3,7 @@ import { getCurrentUser } from "@/lib/session";
 import { runCustomerAgent } from "@/lib/ai/customer-agent-runtime";
 import { prisma } from "@/lib/db";
 import { stripe } from "@/lib/stripe";
+import { getUserSubscriptionPlan } from "@/lib/subscription";
 
 type UsageReservation = {
   id: string;
@@ -24,12 +25,9 @@ async function reserveAiChatMessage(userId: string, isAdmin: boolean): Promise<U
   if (!user) return null;
 
   const now = new Date();
-  const trialActive =
-    !isAdmin &&
-    !user.stripeSubscriptionId &&
-    Boolean(user.trialEndsAt && user.trialEndsAt > now);
-
-  const paidActive = Boolean(user.stripeSubscriptionId);
+  const subscriptionPlan = await getUserSubscriptionPlan(userId);
+  const trialActive = !isAdmin && subscriptionPlan.isTrial;
+  const paidActive = subscriptionPlan.isPaid;
   if (!isAdmin && !trialActive && !paidActive) return null;
 
   let periodStart: Date;
