@@ -768,7 +768,7 @@ export default async function DashboardPage() {
         )}
 
 
-        {aiChatIncludedLimit > 0 && (
+        {isAdmin && aiChatIncludedLimit > 0 && (
           <section>
             <div className="mb-4">
               <h2 className="text-lg font-semibold text-white">AI Chat Usage</h2>
