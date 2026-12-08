@@ -352,9 +352,9 @@ export default async function DashboardPage() {
     messagingLimit > 0 && usedMessagingMessages >= messagingLimit;
 
   const extraVoicePackages = [
-    { minutes: 100, price: 15 },
-    { minutes: 500, price: 75 },
-    { minutes: 1000, price: 120 },
+    { minutes: 100, price: 49 },
+    { minutes: 500, price: 200 },
+    { minutes: 1000, price: 350 },
   ];
 
   const extraMessagePackages = [
