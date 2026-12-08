@@ -119,7 +119,19 @@ export default function LandingPage() {
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
   return (
-    <main className="min-h-screen bg-slate-950 text-slate-100 selection:bg-blue-500 selection:text-white">
+    <main className="min-h-screen overflow-hidden bg-slate-950 text-slate-100 selection:bg-blue-500 selection:text-white">
+      <style jsx global>{`
+        @keyframes scd-float { 0%,100% { transform: translate3d(0,0,0) rotateY(-13deg) rotateX(5deg); } 50% { transform: translate3d(0,-16px,18px) rotateY(-9deg) rotateX(2deg); } }
+        @keyframes scd-robot { 0%,100% { transform: translate3d(0,0,0) rotateY(12deg) rotateX(-5deg); } 50% { transform: translate3d(0,-13px,22px) rotateY(18deg) rotateX(-1deg); } }
+        @keyframes scd-pulse { 0%,100% { opacity:.45; filter:blur(32px); } 50% { opacity:.9; filter:blur(48px); } }
+        .scd-dashboard-float { animation: scd-float 7s ease-in-out infinite; transform-style:preserve-3d; will-change:transform; }
+        .scd-robot-float { animation: scd-robot 5.5s ease-in-out infinite; transform-style:preserve-3d; will-change:transform; }
+        .scd-glow-pulse { animation: scd-pulse 4s ease-in-out infinite; }
+        .scd-hero-scene { transform-style:preserve-3d; }
+        .scd-hero-scene:hover .scd-dashboard-float { animation-duration:3.5s; }
+        .scd-hero-scene:hover .scd-robot-float { animation-duration:3s; }
+        @media (prefers-reduced-motion: reduce) { .scd-dashboard-float,.scd-robot-float,.scd-glow-pulse { animation:none !important; } }
+      `}</style>
       {/* Navbar */}
       <header className="sticky top-0 z-50 border-b border-slate-800/80 bg-slate-950/90 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-5 sm:px-6 lg:px-8">
@@ -182,86 +194,61 @@ export default function LandingPage() {
       </header>
 
       {/* Hero */}
-      <section className="relative overflow-hidden bg-slate-950">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(37,99,235,0.25),transparent_40%),radial-gradient(circle_at_bottom_left,rgba(14,165,233,0.12),transparent_35%)]" />
-
-        <div className="relative mx-auto max-w-7xl px-5 py-24 sm:px-6 sm:py-28 lg:px-8 lg:py-32">
-          <div className="mx-auto max-w-4xl text-center">
+      <section className="relative isolate overflow-hidden bg-slate-950">
+        <div className="pointer-events-none absolute -right-40 top-10 -z-10 h-[560px] w-[560px] rounded-full bg-blue-600/15 blur-[110px]" />
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(37,99,235,0.20),transparent_40%),radial-gradient(circle_at_bottom_left,rgba(14,165,233,0.10),transparent_35%)]" />
+        <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-5 py-20 sm:px-6 sm:py-24 lg:grid-cols-[1.02fr_0.98fr] lg:gap-8 lg:px-8 lg:py-28">
+          <div className="relative z-10">
             <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-blue-500/35 bg-blue-500/10 px-4 py-2 text-sm font-semibold text-blue-300">
               <Sparkles className="h-4 w-4" />
               24/7 AI Customer Service for Your Cleaning Business
             </div>
-
-            <h1 className="text-4xl font-black tracking-tight text-white sm:text-6xl lg:text-7xl">
+            <h1 className="max-w-3xl text-4xl font-black tracking-tight text-white sm:text-6xl lg:text-7xl">
               Your Cleaning Business,
-              <span className="block text-blue-400">
-                Powered by AI. 24/7.
-              </span>
+              <span className="block text-blue-400">Powered by AI. 24/7.</span>
             </h1>
-
-            <p className="mx-auto mt-7 max-w-2xl text-lg leading-8 text-slate-300 sm:text-xl">
+            <p className="mt-7 max-w-xl text-lg leading-8 text-slate-300 sm:text-xl">
               Answer every customer. Capture every lead. Book more jobs — even while you are busy cleaning.
               Smart Cleaning Desk brings customer service, AI phone, lead capture,
               follow-ups, and smart booking into one AI employee.
             </p>
-
-            <div className="mt-9 flex flex-col justify-center gap-3 sm:flex-row">
-              <Link
-                href="/signup?plan=starter"
-                className="inline-flex h-13 items-center justify-center rounded-xl bg-blue-600 px-7 py-3.5 text-sm font-bold text-white shadow-xl shadow-blue-600/30 transition hover:bg-blue-500"
-              >
-                Start Your AI Employee
-                <ArrowRight className="ml-2 h-4 w-4" />
+            <div className="mt-9 flex flex-col gap-3 sm:flex-row">
+              <Link href="/signup?plan=starter" className="inline-flex h-13 items-center justify-center rounded-xl bg-blue-600 px-7 py-3.5 text-sm font-bold text-white shadow-xl shadow-blue-600/30 transition hover:bg-blue-500">
+                Start Your AI Employee <ArrowRight className="ml-2 h-4 w-4" />
               </Link>
-
-              <a
-                href="#pricing"
-                className="inline-flex h-13 items-center justify-center rounded-xl border border-slate-700 bg-slate-900/60 px-7 py-3.5 text-sm font-bold text-white transition hover:bg-slate-800"
-              >
+              <a href="#pricing" className="inline-flex h-13 items-center justify-center rounded-xl border border-slate-700 bg-slate-900/60 px-7 py-3.5 text-sm font-bold text-white transition hover:bg-slate-800">
                 View Pricing
               </a>
             </div>
-
-            <div className="mx-auto mt-10 max-w-3xl rounded-3xl border border-slate-800 bg-slate-900/80 p-4 text-left shadow-2xl shadow-black/20 sm:p-5">
-              <div className="flex items-center justify-between border-b border-slate-800 pb-4">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-600">
-                    <Sparkles className="h-4 w-4 text-white" />
-                  </div>
-                  <div>
-                    <p className="text-sm font-bold text-white">AI Customer Service</p>
-                    <p className="text-xs text-emerald-400">Available 24/7</p>
-                  </div>
-                </div>
-                <MessageCircle className="h-5 w-5 text-slate-500" />
-              </div>
-              <div className="grid gap-3 pt-4 sm:grid-cols-[1fr_auto_1fr] sm:items-center">
-                <div className="rounded-2xl bg-blue-600 px-4 py-3 text-sm text-white">
-                  I need a deep cleaning for a 3-bedroom home this Saturday.
-                </div>
-                <ArrowRight className="hidden h-5 w-5 text-slate-600 sm:block" />
-                <div className="rounded-2xl border border-slate-700 bg-slate-800 px-4 py-3 text-sm text-slate-200">
-                  AI collects the details, checks your rules, and moves the customer toward booking.
-                </div>
-              </div>
+            <div className="mt-8 flex flex-wrap gap-x-6 gap-y-3 text-sm text-slate-400">
+              <div className="flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-blue-400" />Secure subscription</div>
+              <div className="flex items-center gap-2"><Zap className="h-4 w-4 text-blue-400" />Built for cleaning businesses</div>
+              <div className="flex items-center gap-2"><Users className="h-4 w-4 text-blue-400" />Customer management</div>
             </div>
+          </div>
 
-            <div className="mt-8 flex flex-wrap justify-center gap-x-6 gap-y-3 text-sm text-slate-400">
-              <div className="flex items-center gap-2">
-                <ShieldCheck className="h-4 w-4 text-blue-400" />
-                Secure subscription
+          <div className="scd-hero-scene relative mx-auto w-full max-w-[590px] [perspective:1400px]">
+            <div className="scd-glow-pulse absolute left-1/2 top-1/2 h-[360px] w-[360px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-blue-500/25 blur-[90px]" />
+            <div className="absolute left-1/2 top-[58%] h-12 w-[75%] -translate-x-1/2 rounded-[50%] bg-blue-500/30 blur-2xl" />
+            <div className="relative min-h-[420px] sm:min-h-[500px]">
+              <div className="scd-dashboard-float absolute right-1 top-10 w-[78%] rotate-[7deg] rounded-[28px] border border-blue-300/60 bg-gradient-to-br from-blue-300/25 via-[#10234d]/95 to-[#080f25] p-3 shadow-[0_25px_90px_rgba(0,80,255,0.25)] [transform:rotateY(-13deg)_rotateX(5deg)] sm:right-0 sm:top-8 sm:p-4">
+                <div className="rounded-[20px] border border-white/10 bg-[#08132c]/95 p-4 sm:p-5">
+                  <div className="flex items-center justify-between border-b border-white/10 pb-4"><div className="flex items-center gap-2.5"><span className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-500 text-white"><Sparkles className="h-4 w-4" /></span><span className="text-xs font-extrabold text-white sm:text-sm">Smart Cleaning Desk</span></div><span className="h-2 w-12 rounded-full bg-blue-300/20" /></div>
+                  <div className="mt-4 grid grid-cols-[42px_1fr] gap-3"><div className="flex flex-col gap-3 rounded-xl bg-white/[0.04] p-2 text-blue-300"><span className="rounded-lg bg-blue-500/25 p-2"><Users className="h-4 w-4" /></span><Calendar className="mx-auto h-4 w-4" /><MessageCircle className="mx-auto h-4 w-4" /><Phone className="mx-auto h-4 w-4" /></div><div className="space-y-3">
+                    {[{name:"New Leads",value:"24",growth:"+42%",color:"text-emerald-300",icon:Users},{name:"Bookings",value:"18",growth:"+36%",color:"text-violet-300",icon:Calendar},{name:"Messages",value:"67",growth:"+28%",color:"text-blue-300",icon:MessageCircle}].map((item)=><div key={item.name} className="flex items-center justify-between rounded-xl border border-white/10 bg-gradient-to-r from-white/[0.09] to-white/[0.025] p-3 shadow-lg sm:p-4"><div className="flex items-center gap-3"><span className={`rounded-lg bg-white/10 p-2 ${item.color}`}><item.icon className="h-4 w-4" /></span><div><p className="text-[10px] text-slate-400 sm:text-xs">{item.name}</p><p className="mt-0.5 text-xl font-black text-white sm:text-2xl">{item.value}</p></div></div><span className={`text-[10px] font-bold ${item.color} sm:text-xs`}>{item.growth} ↗</span></div>)}
+                  </div></div>
+                </div>
               </div>
-
-              <div className="flex items-center gap-2">
-                <Zap className="h-4 w-4 text-blue-400" />
-                Built for cleaning businesses
+              <div className="scd-robot-float absolute bottom-8 left-0 z-20 flex h-[190px] w-[190px] items-center justify-center rounded-[42%] border border-cyan-200/60 bg-gradient-to-br from-white via-blue-100 to-blue-500 shadow-[0_0_45px_rgba(34,160,255,0.65),inset_-14px_-18px_35px_rgba(17,75,190,0.35)] [transform:rotateY(12deg)_rotateX(-5deg)] sm:bottom-9 sm:left-2 sm:h-[230px] sm:w-[230px]">
+                <div className="absolute inset-[12%] rounded-[42%] border border-white/70 bg-gradient-to-br from-[#0c1a3d] via-[#07112a] to-[#020817] shadow-[inset_0_0_35px_rgba(30,130,255,0.55)]" />
+                <div className="relative z-10 flex flex-col items-center"><div className="mb-5 flex gap-5 sm:gap-7"><span className="h-5 w-7 rounded-full bg-cyan-300 shadow-[0_0_18px_#22d3ee] sm:h-7 sm:w-9" /><span className="h-5 w-7 rounded-full bg-cyan-300 shadow-[0_0_18px_#22d3ee] sm:h-7 sm:w-9" /></div><div className="h-3 w-9 rounded-b-full border-b-[4px] border-cyan-300 sm:w-12" /><span className="mt-6 flex h-12 w-12 items-center justify-center rounded-2xl border border-blue-200/60 bg-gradient-to-br from-blue-400 to-blue-700 text-white shadow-[0_0_25px_rgba(37,99,235,0.8)] sm:h-14 sm:w-14"><Sparkles className="h-7 w-7" /></span></div>
+                <span className="absolute -right-4 top-12 h-12 w-5 rounded-full border border-cyan-100/80 bg-gradient-to-b from-blue-100 to-blue-500 shadow-lg sm:-right-6 sm:h-16 sm:w-7" /><span className="absolute -left-4 top-12 h-12 w-5 rounded-full border border-cyan-100/80 bg-gradient-to-b from-blue-100 to-blue-500 shadow-lg sm:-left-6 sm:h-16 sm:w-7" />
               </div>
-
-              <div className="flex items-center gap-2">
-                <Users className="h-4 w-4 text-blue-400" />
-                Customer management
-              </div>
+              <div className="absolute bottom-0 left-[18%] h-7 w-[55%] rounded-[50%] border border-cyan-200/80 bg-gradient-to-r from-blue-900 via-cyan-400 to-blue-900 shadow-[0_0_35px_rgba(34,211,238,0.65)]" />
+              <div className="absolute bottom-[-12px] left-[23%] h-6 w-[45%] rounded-b-full bg-blue-500/40 blur-xl" />
+              <div className="absolute bottom-[42%] left-[3%] h-3 w-3 rounded-full bg-cyan-200 shadow-[0_0_25px_8px_rgba(34,211,238,0.45)]" />
             </div>
+            <div className="absolute -bottom-1 right-0 rounded-2xl border border-blue-300/25 bg-[#0a1632]/85 px-4 py-3 shadow-2xl backdrop-blur-xl sm:right-2"><div className="flex items-center gap-2 text-xs font-bold text-white"><span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_12px_#34d399]" />AI Employee Online</div><p className="mt-1 text-[10px] text-slate-400">Ready to help your next customer</p></div>
           </div>
         </div>
       </section>
