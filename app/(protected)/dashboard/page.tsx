@@ -273,6 +273,13 @@ export default async function DashboardPage() {
       ? Math.min((usedIncludedMinutes / includedVoiceMinutes) * 100, 100)
       : 0;
 
+  const voiceUsageTone =
+    voiceUsagePercent >= 90 ? "red" : voiceUsagePercent >= 70 ? "amber" : "green";
+  const voiceUsageTextClass =
+    voiceUsageTone === "red" ? "text-red-400" : voiceUsageTone === "amber" ? "text-amber-400" : "text-emerald-400";
+  const voiceUsageBarClass =
+    voiceUsageTone === "red" ? "bg-red-500" : voiceUsageTone === "amber" ? "bg-amber-500" : "bg-emerald-500";
+
   const voiceBalanceBaseline =
     includedVoiceMinutes + usedExtraMinutes + extraVoiceMinutes;
   const voiceLowBalanceThreshold = trialActive
@@ -347,6 +354,13 @@ export default async function DashboardPage() {
     messagingLimit > 0
       ? Math.min((usedMessagingMessages / messagingLimit) * 100, 100)
       : 0;
+
+  const messagingUsageTone =
+    messagingUsagePercent >= 90 ? "red" : messagingUsagePercent >= 70 ? "amber" : "green";
+  const messagingUsageTextClass =
+    messagingUsageTone === "red" ? "text-red-400" : messagingUsageTone === "amber" ? "text-amber-400" : "text-emerald-400";
+  const messagingUsageBarClass =
+    messagingUsageTone === "red" ? "bg-red-500" : messagingUsageTone === "amber" ? "bg-amber-500" : "bg-emerald-500";
 
   const messagingLimitReached =
     messagingLimit > 0 && usedMessagingMessages >= messagingLimit;
@@ -623,7 +637,7 @@ export default async function DashboardPage() {
                       <p
                         className={
                           "mt-1 text-3xl font-bold tracking-tight " +
-                          (isVoiceLowBalance ? "text-red-400" : "text-emerald-400")
+                          voiceUsageTextClass
                         }
                       >
                         {totalRemainingVoiceMinutes.toFixed(1)}
@@ -648,7 +662,7 @@ export default async function DashboardPage() {
                     </div>
                     <div className="mt-2 h-3 overflow-hidden rounded-full bg-slate-800">
                       <div
-                        className="h-full rounded-full bg-blue-500 transition-all duration-500"
+                        className={"h-full rounded-full transition-all duration-500 " + voiceUsageBarClass}
                         style={{ width: voiceUsagePercent + "%" }}
                       />
                     </div>
@@ -667,7 +681,7 @@ export default async function DashboardPage() {
 
                     <div className="rounded-lg border border-slate-800 bg-slate-950/70 p-3">
                       <p className="text-xs text-slate-500">Extra Balance</p>
-                      <p className="mt-1 text-base font-semibold text-blue-400">
+                      <p className={"mt-1 text-base font-semibold " + (extraVoiceMinutes <= 0 ? "text-red-400" : extraVoiceMinutes <= 20 ? "text-amber-400" : "text-blue-400")}>
                         {extraVoiceMinutes.toFixed(1)} min
                       </p>
                       <p className="mt-1 text-[11px] text-slate-600">
@@ -752,7 +766,7 @@ export default async function DashboardPage() {
                   <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
                     AI Replies Sent
                   </p>
-                  <p className="mt-1 text-3xl font-bold tracking-tight text-white">
+                  <p className={"mt-1 text-3xl font-bold tracking-tight " + messagingUsageTextClass}>
                     {usedMessagingMessages.toLocaleString()}
                   </p>
                 </div>
@@ -768,7 +782,7 @@ export default async function DashboardPage() {
                 </div>
                 <div className="mt-2 h-3 overflow-hidden rounded-full bg-slate-800">
                   <div
-                    className="h-full rounded-full bg-blue-500 transition-all duration-500"
+                    className={"h-full rounded-full transition-all duration-500 " + messagingUsageBarClass}
                     style={{ width: messagingUsagePercent + "%" }}
                   />
                 </div>
@@ -827,7 +841,7 @@ export default async function DashboardPage() {
 
                 <div className="rounded-lg border border-slate-800 bg-slate-900/50 p-4">
                   <p className="text-xs text-slate-500">Extra AI Messages Balance</p>
-                  <p className="mt-1 text-2xl font-bold text-blue-400">
+                  <p className={"mt-1 text-2xl font-bold " + ((billingUser?.extraMessageCredits ?? 0) <= 0 ? "text-red-400" : (billingUser?.extraMessageCredits ?? 0) <= 100 ? "text-amber-400" : "text-blue-400")}>
                     {(billingUser?.extraMessageCredits ?? 0).toLocaleString()}
                   </p>
                   <p className="mt-1 text-[11px] text-slate-600">
