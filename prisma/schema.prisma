@@ -177,6 +177,7 @@ model User {
   conversations Conversation[]
   fiwanoChannels FiwanoChannel[]
   voiceUsage VoiceUsage[]
+  aiChatUsage AIChatUsage[]
   voiceCreditPurchases VoiceCreditPurchase[]
   messageCreditPurchases MessageCreditPurchase[]
   phoneNumbers       PhoneNumber[]
@@ -691,4 +692,21 @@ model SalesContactAttempt {
   @@index([campaignId, channel, attemptedAt])
   @@index([campaignId, status, attemptedAt])
   @@map("sales_contact_attempts")
+}
+
+
+model AIChatUsage {
+  @@schema("public")
+  id                  String   @id @default(cuid())
+  userId              String
+  includedMessagesUsed Int      @default(0) @map("included_messages_used")
+  extraMessagesUsed    Int      @default(0) @map("extra_messages_used")
+  status               String   @default("PENDING")
+  createdAt            DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([userId, status, createdAt])
+  @@map("ai_chat_usage")
 }
