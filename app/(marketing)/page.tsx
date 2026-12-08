@@ -55,6 +55,7 @@ const faqs = [
 
 const starterFeatures = [
   "AI Customer Messaging",
+  "3,000 AI Replies / Month",
   "Lead Capture",
   "Customer Inbox",
   "Business Knowledge & FAQs",
@@ -64,7 +65,8 @@ const starterFeatures = [
 const businessFeatures = [
   "Everything in Starter",
   "AI Voice Receptionist",
-  "100 Voice Minutes / Month",
+  "6,000 AI Replies / Month",
+  "200 Voice Minutes / Month",
   "Appointment Booking",
   "Automated Lead Follow-Ups",
 ];
@@ -72,6 +74,7 @@ const businessFeatures = [
 const proFeatures = [
   "Everything in Business",
   "Dedicated Business Phone Number",
+  "15,000 AI Replies / Month",
   "500 Voice Minutes / Month",
   "Advanced Call Handling",
   "Custom Booking & AI Rules",
@@ -556,7 +559,7 @@ export default function LandingPage() {
             <p className="text-sm font-semibold text-white">
               Need Voice AI?
               <span className="ml-2 font-normal text-slate-400">
-                Starter focuses on messaging. Business adds 100 voice minutes, while Pro includes 500 voice minutes and advanced calling.
+                Starter includes 3,000 AI replies. Business includes 6,000 AI replies and 200 voice minutes, while Pro includes 15,000 AI replies and 500 voice minutes.
               </span>
             </p>
           </div>
