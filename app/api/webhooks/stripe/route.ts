@@ -26,9 +26,9 @@ const allowedStripePriceIds = new Set(
 );
 
 const voicePackages = {
-  "100": { minutes: 100, amountCents: 1500 },
-  "500": { minutes: 500, amountCents: 7500 },
-  "1000": { minutes: 1000, amountCents: 12000 },
+  "100": { minutes: 100, amountCents: 4900 },
+  "500": { minutes: 500, amountCents: 20000 },
+  "1000": { minutes: 1000, amountCents: 35000 },
 } as const;
 
 const messagePackages = {
