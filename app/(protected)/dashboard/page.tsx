@@ -760,145 +760,111 @@ export default async function DashboardPage() {
           </div>
 
           <Card className="border-slate-800 bg-slate-950/70 text-white shadow-lg">
+
             <CardContent className="p-6">
-              <div className="flex items-end justify-between gap-4">
+              <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                  <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
-                    AI Replies Sent
-                  </p>
-                  <p className={"mt-1 text-3xl font-bold tracking-tight " + messagingUsageTextClass}>
-                    {usedMessagingMessages.toLocaleString()}
-                  </p>
+                  <p className="text-sm font-medium text-slate-400">Included AI Replies</p>
+                  <div className="mt-2 flex items-baseline gap-2">
+                    <span className={"text-3xl font-bold tracking-tight " + messagingUsageTextClass}>{usedMessagingMessages.toLocaleString()}</span>
+                    <span className="text-sm text-slate-500">/ {messagingLimit.toLocaleString()} replies used</span>
+                  </div>
+                  <p className="mt-2 text-xs text-slate-500">{remainingMessagingMessages.toLocaleString()} replies remaining</p>
                 </div>
-                <p className="text-sm font-semibold text-slate-400">
-                  / {messagingLimit.toLocaleString()}
-                </p>
-              </div>
-
-              <div className="mt-4">
-                <div className="flex items-center justify-between text-xs text-slate-500">
-                  <span>{remainingMessagingMessages.toLocaleString()} remaining</span>
-                  <span>{messagingUsagePercent.toFixed(0)}%</span>
-                </div>
-                <div className="mt-2 h-3 overflow-hidden rounded-full bg-slate-800">
-                  <div
-                    className={"h-full rounded-full transition-all duration-500 " + messagingUsageBarClass}
-                    style={{ width: messagingUsagePercent + "%" }}
-                  />
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-blue-500/20 bg-blue-500/10">
+                  <MessageSquare className="h-5 w-5 text-blue-400" />
                 </div>
               </div>
 
-              {messagingUsagePercent >= 80 && (
-                <div className="mt-4 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-200">
-                  You have used {messagingUsagePercent.toFixed(0)}% of your AI replies for this period.
+              <div className="mt-6 rounded-xl border border-slate-800 bg-slate-900/50 p-4">
+                <div className="flex items-end justify-between gap-4">
+                  <div>
+                    <p className="text-xs font-medium uppercase tracking-wider text-slate-500">Messages Remaining</p>
+                    <p className={"mt-1 text-3xl font-bold tracking-tight " + messagingUsageTextClass}>{remainingMessagingMessages.toLocaleString()}</p>
+                    <p className="mt-1 text-xs text-slate-500">{usedMessagingMessages.toLocaleString()} AI replies sent this billing period</p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-xs text-slate-500">Included</p>
+                    <p className="mt-1 text-sm font-semibold text-white">{remainingMessagingMessages.toLocaleString()} / {messagingLimit.toLocaleString()} replies</p>
+                  </div>
                 </div>
-              )}
 
-              {messagingLimitReached &&
-                (billingUser?.extraMessageCredits ?? 0) > 0 && (
-                  <div className="mt-4 rounded-lg border border-blue-500/30 bg-blue-500/10 p-3 text-sm text-blue-200">
-                    Your included AI reply limit is reached. Your extra message credits are now being used.
+                <div className="mt-4">
+                  <div className="flex items-center justify-between text-xs text-slate-500">
+                    <span>AI message usage</span>
+                    <span>{messagingUsagePercent.toFixed(0)}%</span>
+                  </div>
+                  <div className="mt-2 h-3 overflow-hidden rounded-full bg-slate-800">
+                    <div className={"h-full rounded-full transition-all duration-500 " + messagingUsageBarClass} style={{ width: messagingUsagePercent + "%" }} />
+                  </div>
+                </div>
+
+                {messagingUsagePercent >= 70 && messagingUsagePercent < 100 && (
+                  <div className={"mt-4 rounded-lg border p-3 text-sm " + (messagingUsageTone === "red" ? "border-red-500/30 bg-red-500/10 text-red-200" : "border-amber-500/30 bg-amber-500/10 text-amber-200")}>
+                    You have used {messagingUsagePercent.toFixed(0)}% of your AI replies for this period.
                   </div>
                 )}
 
-              {messagingLimitReached &&
-                (billingUser?.extraMessageCredits ?? 0) <= 0 && (
-                  <div className="mt-4 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-300">
-                    Your messaging limit has been reached. Purchase extra message credits to keep AI replies active.
+                {messagingLimitReached && (
+                  <div className={"mt-4 rounded-lg border p-3 text-sm " + ((billingUser?.extraMessageCredits ?? 0) > 0 ? "border-blue-500/30 bg-blue-500/10 text-blue-200" : "border-red-500/30 bg-red-500/10 text-red-300")}>
+                    {(billingUser?.extraMessageCredits ?? 0) > 0 ? "Your included AI reply limit is reached. Your extra message credits are now being used." : "Your messaging limit has been reached. Purchase extra message credits to keep AI replies active."}
                   </div>
                 )}
 
-              <div className="mt-5">
-                <p className="mb-3 text-xs text-slate-500">
-                  Channel breakdown — only successfully sent AI replies count toward your shared allowance.
-                </p>
-                <div className="grid gap-3 sm:grid-cols-3">
-                  {[
-                    { label: "Facebook", used: facebookMessagingUsed, visible: true },
-                    { label: "Instagram", used: instagramMessagingUsed, visible: true },
-                    { label: "WhatsApp", used: whatsappMessagingUsed, visible: true },
-                  ].filter((item) => item.visible).map((item) => (
-                    <div key={item.label} className="rounded-lg border border-slate-800 bg-slate-900/50 p-3">
-                      <p className="text-xs text-slate-400">{item.label}</p>
-                      <p className="mt-1 text-lg font-semibold text-white">
-                        {item.used.toLocaleString()} <span className="text-xs font-normal text-slate-500">AI replies</span>
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="mt-6 grid gap-3 sm:grid-cols-2">
-                <div className="rounded-lg border border-slate-800 bg-slate-900/50 p-4">
-                  <p className="text-xs text-slate-500">AI Messages Sent</p>
-                  <p className="mt-1 text-2xl font-bold text-white">
-                    {usedMessagingMessages.toLocaleString()}
-                  </p>
-                  <p className="mt-1 text-[11px] text-slate-600">
-                    Successfully sent AI replies this period
-                  </p>
-                </div>
-
-                <div className="rounded-lg border border-slate-800 bg-slate-900/50 p-4">
-                  <p className="text-xs text-slate-500">Extra AI Messages Balance</p>
-                  <p className={"mt-1 text-2xl font-bold " + ((billingUser?.extraMessageCredits ?? 0) <= 0 ? "text-red-400" : (billingUser?.extraMessageCredits ?? 0) <= 100 ? "text-amber-400" : "text-blue-400")}>
-                    {(billingUser?.extraMessageCredits ?? 0).toLocaleString()}
-                  </p>
-                  <p className="mt-1 text-[11px] text-slate-600">
-                    One-time credits available after your included limit
-                  </p>
-                </div>
-              </div>
-
-              {(paidActive || isAdmin) && (
-                <details className="group mt-4 overflow-hidden rounded-xl border border-slate-800 bg-slate-900/50">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 p-4 transition-colors hover:bg-slate-900 [&::-webkit-details-marker]:hidden">
-                    <div>
-                      <p className="text-sm font-semibold text-white">
-                        Buy Extra AI Messages
-                      </p>
-                      <p className="mt-1 text-xs text-slate-500">
-                        One-time AI message credits that do not expire
-                      </p>
-                    </div>
-
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-700 bg-slate-950 text-slate-400 transition-transform group-open:rotate-180">
-                      <svg
-                        viewBox="0 0 20 20"
-                        fill="currentColor"
-                        className="h-4 w-4"
-                        aria-hidden="true"
-                      >
-                        <path
-                          fillRule="evenodd"
-                          d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 1.04l-4.25-4.5a.75.75 0 01.02-1.06z"
-                          clipRule="evenodd"
-                        />
-                      </svg>
-                    </span>
-                  </summary>
-
-                  <div className="grid gap-3 border-t border-slate-800 p-3 sm:grid-cols-3">
-                    {extraMessagePackages.map((pack) => (
-                      <Link
-                        key={pack.messages}
-                        href={`/dashboard/billing/messages?messages=${pack.messages}`}
-                        className="rounded-lg border border-slate-800 bg-slate-950/70 p-4 transition-colors hover:border-blue-500/40 hover:bg-slate-900"
-                      >
-                        <p className="text-sm font-semibold text-white">
-                          {pack.messages.toLocaleString()} Extra AI Messages
-                        </p>
-                        <p className="mt-1 text-lg font-bold text-blue-400">
-                          ${pack.price}
-                        </p>
-                        <p className="mt-2 text-xs text-slate-500">
-                          One-time AI message credit package
-                        </p>
-                      </Link>
+                <div className="mt-5">
+                  <p className="mb-3 text-xs text-slate-500">Channel breakdown — only successfully sent AI replies count toward your shared allowance.</p>
+                  <div className="grid gap-3 sm:grid-cols-3">
+                    {[
+                      { label: "Facebook", used: facebookMessagingUsed },
+                      { label: "Instagram", used: instagramMessagingUsed },
+                      { label: "WhatsApp", used: whatsappMessagingUsed },
+                    ].map((item) => (
+                      <div key={item.label} className="rounded-lg border border-slate-800 bg-slate-950/70 p-3">
+                        <p className="text-xs text-slate-500">{item.label}</p>
+                        <p className="mt-1 text-lg font-semibold text-white">{item.used.toLocaleString()} <span className="text-xs font-normal text-slate-500">AI replies</span></p>
+                      </div>
                     ))}
                   </div>
-                </details>
-              )}
+                </div>
+
+                <div className="mt-4 grid grid-cols-2 gap-3">
+                  <div className="rounded-lg border border-slate-800 bg-slate-950/70 p-3">
+                    <p className="text-xs text-slate-500">Included Remaining</p>
+                    <p className="mt-1 text-base font-semibold text-white">{remainingMessagingMessages.toLocaleString()} replies</p>
+                    <p className="mt-1 text-[11px] text-slate-600">{usedMessagingMessages.toLocaleString()} replies used</p>
+                  </div>
+                  <div className="rounded-lg border border-slate-800 bg-slate-950/70 p-3">
+                    <p className="text-xs text-slate-500">Extra Balance</p>
+                    <p className={"mt-1 text-base font-semibold " + ((billingUser?.extraMessageCredits ?? 0) <= 0 ? "text-red-400" : (billingUser?.extraMessageCredits ?? 0) <= 100 ? "text-amber-400" : "text-blue-400")}>{(billingUser?.extraMessageCredits ?? 0).toLocaleString()} replies</p>
+                    <p className="mt-1 text-[11px] text-slate-600">One-time credits available after your included limit</p>
+                  </div>
+                </div>
+
+                {(paidActive || isAdmin) && (
+                  <details className="group mt-4 overflow-hidden rounded-xl border border-slate-800 bg-slate-950/70">
+                    <summary className="flex cursor-pointer list-none items-center justify-between gap-4 p-4 transition-colors hover:bg-slate-900 [&::-webkit-details-marker]:hidden">
+                      <div>
+                        <p className="text-sm font-semibold text-white">Buy Extra AI Messages</p>
+                        <p className="mt-1 text-xs text-slate-500">One-time AI message credits that do not expire</p>
+                      </div>
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-700 bg-slate-950 text-slate-400 transition-transform group-open:rotate-180">
+                        <svg viewBox="0 0 20 20" fill="currentColor" className="h-4 w-4" aria-hidden="true">
+                          <path fillRule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clipRule="evenodd" />
+                        </svg>
+                      </span>
+                    </summary>
+                    <div className="grid gap-3 border-t border-slate-800 p-3 sm:grid-cols-3">
+                      {extraMessagePackages.map((pack) => (
+                        <Link key={pack.messages} href={`/dashboard/billing/messages?messages=${pack.messages}`} className="rounded-lg border border-slate-800 bg-slate-950/70 p-4 transition-colors hover:border-blue-500/40 hover:bg-slate-900">
+                          <p className="text-sm font-semibold text-white">{pack.messages.toLocaleString()} Extra AI Messages</p>
+                          <p className="mt-1 text-lg font-bold text-blue-400">${pack.price}</p>
+                          <p className="mt-2 text-xs text-slate-500">One-time AI message credit package</p>
+                        </Link>
+                      ))}
+                    </div>
+                  </details>
+                )}
+              </div>
             </CardContent>
           </Card>
           </section>
