@@ -106,19 +106,6 @@ async function reserveAiChatMessage(userId: string, isAdmin: boolean): Promise<U
   });
 }
 
-async function releaseAiChatMessage(reservation: UsageReservation) {
-  await prisma.$transaction(async (tx) => {
-    await tx.aIChatUsage.delete({ where: { id: reservation.id } });
-    if (reservation.extra) {
-      const usage = await tx.aIChatUsage.findUnique({
-        where: { id: reservation.id },
-        select: { userId: true },
-      });
-      // The deleted row is unavailable; the user ID is restored by the caller instead.
-    }
-  });
-}
-
 export async function POST(req: Request) {
   let reservation: UsageReservation | null = null;
   let userId: string | null = null;
