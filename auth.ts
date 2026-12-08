@@ -35,6 +35,20 @@ export const {
     (value): value is string => Boolean(value),
   ),
   trustHost: true,
+  // Pin the PKCE verifier cookie to the canonical HTTPS host settings.
+  // This avoids relying on inferred cookie security settings across Vercel runtimes.
+  cookies: {
+    pkceCodeVerifier: {
+      name: "__Secure-authjs.pkce.code_verifier",
+      options: {
+        httpOnly: true,
+        sameSite: "lax",
+        path: "/",
+        secure: true,
+        maxAge: 15 * 60,
+      },
+    },
+  },
   adapter: PrismaAdapter(prisma),
   session: { strategy: "jwt" },
   pages: {
