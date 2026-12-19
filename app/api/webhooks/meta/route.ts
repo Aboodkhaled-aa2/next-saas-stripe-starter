@@ -704,7 +704,8 @@ async function forwardAdminSalesMessageToN8n(
       messageId,
       error: error instanceof Error ? error.message : "Unknown error",
     });
-    // Keep the message marked as undelivered so a Meta retry can attempt forwarding again.
+    // Preserve the undelivered record and return a non-2xx webhook response so Meta can retry.
+    throw error;
   }
 }
 
@@ -971,13 +972,30 @@ export async function POST(request: Request) {
           const phoneNumberId = change.value?.metadata?.phone_number_id;
           if (!wabaId || !phoneNumberId) continue;
 
-          const adminSalesIntegration =
-            wabaId === SALES_WHATSAPP_BUSINESS_ID &&
-            phoneNumberId === SALES_WHATSAPP_PHONE_NUMBER_ID
-              ? await resolveAdminSalesWhatsAppIntegration()
-              : null;
+          const isAdminSalesNumber =
+            wabaId === SALES_WHATSAPP_BUSINESS_ID ||
+            phoneNumberId === SALES_WHATSAPP_PHONE_NUMBER_ID;
 
-          if (adminSalesIntegration) {
+          if (isAdminSalesNumber) {
+            if (
+              wabaId !== SALES_WHATSAPP_BUSINESS_ID ||
+              phoneNumberId !== SALES_WHATSAPP_PHONE_NUMBER_ID
+            ) {
+              console.error("ADMIN SALES WHATSAPP IDENTIFIER MISMATCH", {
+                wabaId,
+                phoneNumberId,
+              });
+              continue;
+            }
+
+            const adminSalesIntegration =
+              await resolveAdminSalesWhatsAppIntegration();
+
+            if (!adminSalesIntegration) {
+              console.error("ADMIN SALES WHATSAPP INTEGRATION NOT FOUND OR NOT OWNED BY ADMIN");
+              continue;
+            }
+
             for (const message of change.value?.messages ?? []) {
               await forwardAdminSalesMessageToN8n(
                 adminSalesIntegration,
