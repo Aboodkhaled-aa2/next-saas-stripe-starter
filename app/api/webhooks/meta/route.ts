@@ -661,6 +661,38 @@ async function forwardAdminSalesMessageToN8n(
 
   if (!storedMessage) return;
 
+  const previousMetadata =
+    storedMessage.metadata &&
+    typeof storedMessage.metadata === "object" &&
+    !Array.isArray(storedMessage.metadata)
+      ? (storedMessage.metadata as Record<string, unknown>)
+      : {};
+
+  const processingAt =
+    typeof previousMetadata.salesN8nProcessingAt === "string"
+      ? Date.parse(previousMetadata.salesN8nProcessingAt)
+      : 0;
+
+  if (processingAt && Date.now() - processingAt < 120_000) {
+    return;
+  }
+
+  const claimResult = await prisma.message.updateMany({
+    where: {
+      id: storedMessage.id,
+      metadata: { equals: storedMessage.metadata as never },
+    },
+    data: {
+      metadata: {
+        ...previousMetadata,
+        salesN8nDelivered: false,
+        salesN8nProcessingAt: new Date().toISOString(),
+      },
+    },
+  });
+
+  if (claimResult.count !== 1) return;
+
   const payload = {
     source: "smart-cleaning-desk-sales",
     event: "whatsapp.incoming",
@@ -699,6 +731,17 @@ async function forwardAdminSalesMessageToN8n(
       },
     });
   } catch (error) {
+    await prisma.message.update({
+      where: { id: storedMessage.id },
+      data: {
+        metadata: {
+          salesN8nDelivered: false,
+          salesN8nLastErrorAt: new Date().toISOString(),
+        },
+      },
+    }).catch((updateError) => {
+      console.error("ADMIN SALES DELIVERY STATE UPDATE FAILED:", updateError);
+    });
     console.error("ADMIN SALES N8N FORWARD FAILED:", {
       messageId,
       error: error instanceof Error ? error.message : "Unknown error",
