@@ -590,8 +590,7 @@ async function forwardAdminSalesMessageToN8n(
   const webhookSecret = process.env.SALES_N8N_WEBHOOK_SECRET;
 
   if (!webhookUrl || !webhookSecret) {
-    console.error("ADMIN SALES N8N CONFIGURATION MISSING");
-    return;
+    throw new Error("Admin Sales n8n webhook configuration is missing.");
   }
 
   // A separate external conversation key keeps sales history isolated from customer-service chats.
@@ -992,8 +991,9 @@ export async function POST(request: Request) {
               await resolveAdminSalesWhatsAppIntegration();
 
             if (!adminSalesIntegration) {
-              console.error("ADMIN SALES WHATSAPP INTEGRATION NOT FOUND OR NOT OWNED BY ADMIN");
-              continue;
+              throw new Error(
+                "Admin Sales WhatsApp integration was not found or is not owned by the configured admin.",
+              );
             }
 
             for (const message of change.value?.messages ?? []) {
@@ -1027,6 +1027,6 @@ export async function POST(request: Request) {
     return new NextResponse("EVENT_RECEIVED", { status: 200 });
   } catch (error) {
     console.error("Meta webhook processing error:", error);
-    return new NextResponse("Invalid payload", { status: 400 });
+    return new NextResponse("Webhook processing failed", { status: 500 });
   }
 }
