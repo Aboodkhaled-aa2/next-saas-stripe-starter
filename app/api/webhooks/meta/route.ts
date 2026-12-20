@@ -546,15 +546,14 @@ const SALES_WHATSAPP_BUSINESS_ID = "1271461545444903";
 const SALES_WHATSAPP_PHONE_NUMBER_ID = "1545648181957908";
 
 async function resolveAdminSalesWhatsAppIntegration() {
+  // Do not filter the related UserRole enum in SQL: the production database
+  // stores this column as text. Resolve the exact phone integration first,
+  // then verify the owner in application code.
   const integrations = await prisma.metaIntegration.findMany({
     where: {
       platform: "WHATSAPP",
       whatsappBusinessId: SALES_WHATSAPP_BUSINESS_ID,
       whatsappPhoneNumberId: SALES_WHATSAPP_PHONE_NUMBER_ID,
-      user: {
-        role: "ADMIN",
-        email: SALES_ADMIN_EMAIL,
-      },
     },
     select: {
       id: true,
@@ -569,7 +568,22 @@ async function resolveAdminSalesWhatsAppIntegration() {
     throw new Error("Multiple Admin Sales WhatsApp integrations matched the configured phone number.");
   }
 
-  return integrations[0] ?? null;
+  const integration = integrations[0];
+  if (!integration) return null;
+
+  const owner = await prisma.user.findUnique({
+    where: { id: integration.userId },
+    select: { email: true, role: true },
+  });
+
+  if (
+    owner?.email?.toLowerCase() !== SALES_ADMIN_EMAIL.toLowerCase() ||
+    String(owner?.role) !== "ADMIN"
+  ) {
+    return null;
+  }
+
+  return integration;
 }
 
 async function forwardAdminSalesMessageToN8n(
