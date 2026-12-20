@@ -542,8 +542,8 @@ async function handleMetaMessage(
 }
 
 const SALES_ADMIN_EMAIL = "tawilabood8@gmail.com";
-const SALES_WHATSAPP_BUSINESS_ID = "28523097470644879";
-const SALES_WHATSAPP_PHONE_NUMBER_ID = "1318221814712929";
+const SALES_WHATSAPP_BUSINESS_ID = "1271461545444903";
+const SALES_WHATSAPP_PHONE_NUMBER_ID = "1545648181957908";
 
 async function resolveAdminSalesWhatsAppIntegration() {
   const integrations = await prisma.metaIntegration.findMany({
