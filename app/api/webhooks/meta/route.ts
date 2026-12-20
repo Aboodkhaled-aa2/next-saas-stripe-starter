@@ -69,7 +69,7 @@ async function resolveWhatsAppIntegration(
 
   // Match the exact receiving phone number. WABA IDs can be shared by
   // multiple phone numbers, so an OR lookup can select the wrong integration.
-  return prisma.metaIntegration.findFirst({
+  const integrations = await prisma.metaIntegration.findMany({
     where: {
       platform: "WHATSAPP",
       whatsappPhoneNumberId: phoneNumberId,
@@ -82,7 +82,14 @@ async function resolveWhatsAppIntegration(
       whatsappPhoneNumberId: true,
       whatsappBusinessId: true,
     },
+    take: 2,
   });
+
+  if (integrations.length > 1) {
+    throw new Error("Multiple WhatsApp integrations matched the same phone number ID.");
+  }
+
+  return integrations[0] ?? null;
 }
 
 async function sendFacebookMessage(
@@ -539,7 +546,7 @@ const SALES_WHATSAPP_BUSINESS_ID = "28523097470644879";
 const SALES_WHATSAPP_PHONE_NUMBER_ID = "1318221814712929";
 
 async function resolveAdminSalesWhatsAppIntegration() {
-  return prisma.metaIntegration.findFirst({
+  const integrations = await prisma.metaIntegration.findMany({
     where: {
       platform: "WHATSAPP",
       whatsappBusinessId: SALES_WHATSAPP_BUSINESS_ID,
@@ -555,7 +562,14 @@ async function resolveAdminSalesWhatsAppIntegration() {
       whatsappBusinessId: true,
       whatsappPhoneNumberId: true,
     },
+    take: 2,
   });
+
+  if (integrations.length > 1) {
+    throw new Error("Multiple Admin Sales WhatsApp integrations matched the configured phone number.");
+  }
+
+  return integrations[0] ?? null;
 }
 
 async function forwardAdminSalesMessageToN8n(
@@ -674,7 +688,9 @@ async function forwardAdminSalesMessageToN8n(
       : 0;
 
   if (processingAt && Date.now() - processingAt < 120_000) {
-    return;
+    // Do not acknowledge a concurrent delivery while the first attempt is unresolved.
+    // A non-2xx response allows the provider to retry after the lease expires.
+    throw new Error("Admin Sales WhatsApp delivery is already being processed; retry later.");
   }
 
   const claimResult = await prisma.message.updateMany({
@@ -725,7 +741,9 @@ async function forwardAdminSalesMessageToN8n(
       where: { id: storedMessage.id },
       data: {
         metadata: {
+          ...previousMetadata,
           salesN8nDelivered: true,
+          salesN8nProcessingAt: null,
           salesN8nAcceptedAt: new Date().toISOString(),
         },
       },
@@ -735,7 +753,9 @@ async function forwardAdminSalesMessageToN8n(
       where: { id: storedMessage.id },
       data: {
         metadata: {
+          ...previousMetadata,
           salesN8nDelivered: false,
+          salesN8nProcessingAt: null,
           salesN8nLastErrorAt: new Date().toISOString(),
         },
       },
