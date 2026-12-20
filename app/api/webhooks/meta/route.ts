@@ -67,13 +67,13 @@ async function resolveWhatsAppIntegration(
 ) {
   if (!wabaId && !phoneNumberId) return null;
 
+  // Match the exact receiving phone number. WABA IDs can be shared by
+  // multiple phone numbers, so an OR lookup can select the wrong integration.
   return prisma.metaIntegration.findFirst({
     where: {
       platform: "WHATSAPP",
-      OR: [
-        ...(wabaId ? [{ whatsappBusinessId: wabaId }] : []),
-        ...(phoneNumberId ? [{ whatsappPhoneNumberId: phoneNumberId }] : []),
-      ],
+      whatsappPhoneNumberId: phoneNumberId,
+      ...(wabaId ? { whatsappBusinessId: wabaId } : {}),
     },
     select: {
       id: true,
@@ -1015,20 +1015,10 @@ export async function POST(request: Request) {
           if (!wabaId || !phoneNumberId) continue;
 
           const isAdminSalesNumber =
-            wabaId === SALES_WHATSAPP_BUSINESS_ID ||
+            wabaId === SALES_WHATSAPP_BUSINESS_ID &&
             phoneNumberId === SALES_WHATSAPP_PHONE_NUMBER_ID;
 
           if (isAdminSalesNumber) {
-            if (
-              wabaId !== SALES_WHATSAPP_BUSINESS_ID ||
-              phoneNumberId !== SALES_WHATSAPP_PHONE_NUMBER_ID
-            ) {
-              console.error("ADMIN SALES WHATSAPP IDENTIFIER MISMATCH", {
-                wabaId,
-                phoneNumberId,
-              });
-              continue;
-            }
 
             const adminSalesIntegration =
               await resolveAdminSalesWhatsAppIntegration();
