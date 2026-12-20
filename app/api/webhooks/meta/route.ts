@@ -67,13 +67,13 @@ async function resolveWhatsAppIntegration(
 ) {
   if (!wabaId && !phoneNumberId) return null;
 
-  return prisma.metaIntegration.findFirst({
+  // Match the exact receiving phone number. WABA IDs can be shared by
+  // multiple phone numbers, so an OR lookup can select the wrong integration.
+  const integrations = await prisma.metaIntegration.findMany({
     where: {
       platform: "WHATSAPP",
-      OR: [
-        ...(wabaId ? [{ whatsappBusinessId: wabaId }] : []),
-        ...(phoneNumberId ? [{ whatsappPhoneNumberId: phoneNumberId }] : []),
-      ],
+      whatsappPhoneNumberId: phoneNumberId,
+      ...(wabaId ? { whatsappBusinessId: wabaId } : {}),
     },
     select: {
       id: true,
@@ -82,7 +82,14 @@ async function resolveWhatsAppIntegration(
       whatsappPhoneNumberId: true,
       whatsappBusinessId: true,
     },
+    take: 2,
   });
+
+  if (integrations.length > 1) {
+    throw new Error("Multiple WhatsApp integrations matched the same phone number ID.");
+  }
+
+  return integrations[0] ?? null;
 }
 
 async function sendFacebookMessage(
@@ -534,6 +541,240 @@ async function handleMetaMessage(
   }
 }
 
+const SALES_ADMIN_EMAIL = "tawilabood8@gmail.com";
+const SALES_WHATSAPP_BUSINESS_ID = "1271461545444903";
+const SALES_WHATSAPP_PHONE_NUMBER_ID = "1545648181957908";
+
+async function resolveAdminSalesWhatsAppIntegration() {
+  const integrations = await prisma.metaIntegration.findMany({
+    where: {
+      platform: "WHATSAPP",
+      whatsappBusinessId: SALES_WHATSAPP_BUSINESS_ID,
+      whatsappPhoneNumberId: SALES_WHATSAPP_PHONE_NUMBER_ID,
+      user: {
+        role: "ADMIN",
+        email: SALES_ADMIN_EMAIL,
+      },
+    },
+    select: {
+      id: true,
+      userId: true,
+      whatsappBusinessId: true,
+      whatsappPhoneNumberId: true,
+    },
+    take: 2,
+  });
+
+  if (integrations.length > 1) {
+    throw new Error("Multiple Admin Sales WhatsApp integrations matched the configured phone number.");
+  }
+
+  return integrations[0] ?? null;
+}
+
+async function forwardAdminSalesMessageToN8n(
+  integration: {
+    id: string;
+    userId: string;
+    whatsappBusinessId: string | null;
+    whatsappPhoneNumberId: string | null;
+  },
+  message: WhatsAppMessage,
+  wabaId: string,
+  phoneNumberId: string,
+) {
+  const senderId = message.from;
+  const text = message.text?.body?.trim();
+  const messageId = message.id;
+
+  // Sales currently accepts text messages only. Ignore media, statuses, and malformed events.
+  if (
+    !senderId ||
+    !text ||
+    !messageId ||
+    message.type !== "text" ||
+    !integration.whatsappPhoneNumberId ||
+    phoneNumberId !== SALES_WHATSAPP_PHONE_NUMBER_ID ||
+    wabaId !== SALES_WHATSAPP_BUSINESS_ID
+  ) {
+    return;
+  }
+
+  const webhookUrl = process.env.SALES_N8N_WEBHOOK_URL;
+  const webhookSecret = process.env.SALES_N8N_WEBHOOK_SECRET;
+
+  if (!webhookUrl || !webhookSecret) {
+    throw new Error("Admin Sales n8n webhook configuration is missing.");
+  }
+
+  // A separate external conversation key keeps sales history isolated from customer-service chats.
+  const conversation = await prisma.conversation.upsert({
+    where: {
+      userId_channel_externalConversationId: {
+        userId: integration.userId,
+        channel: "WHATSAPP",
+        externalConversationId: `sales:${senderId}`,
+      },
+    },
+    update: { lastMessageAt: new Date() },
+    create: {
+      userId: integration.userId,
+      channel: "WHATSAPP",
+      externalConversationId: `sales:${senderId}`,
+      channelId: integration.id,
+      customerExternalId: senderId,
+      lastMessageAt: new Date(),
+    },
+  });
+
+  let storedMessage = await prisma.message.findUnique({
+    where: {
+      conversationId_externalMessageId: {
+        conversationId: conversation.id,
+        externalMessageId: messageId,
+      },
+    },
+    select: { id: true, metadata: true },
+  });
+
+  if (
+    storedMessage?.metadata &&
+    typeof storedMessage.metadata === "object" &&
+    !Array.isArray(storedMessage.metadata) &&
+    (storedMessage.metadata as Record<string, unknown>).salesN8nDelivered === true
+  ) {
+    return;
+  }
+
+  if (!storedMessage) {
+    try {
+      storedMessage = await prisma.message.create({
+        data: {
+          conversationId: conversation.id,
+          direction: "INBOUND",
+          externalMessageId: messageId,
+          senderExternalId: senderId,
+          text,
+          metadata: { salesN8nDelivered: false },
+        },
+        select: { id: true, metadata: true },
+      });
+    } catch (error) {
+      if (!isDuplicateMessageError(error)) throw error;
+      storedMessage = await prisma.message.findUnique({
+        where: {
+          conversationId_externalMessageId: {
+            conversationId: conversation.id,
+            externalMessageId: messageId,
+          },
+        },
+        select: { id: true, metadata: true },
+      });
+    }
+  }
+
+  if (!storedMessage) return;
+
+  const previousMetadata =
+    storedMessage.metadata &&
+    typeof storedMessage.metadata === "object" &&
+    !Array.isArray(storedMessage.metadata)
+      ? (storedMessage.metadata as Record<string, unknown>)
+      : {};
+
+  const processingAt =
+    typeof previousMetadata.salesN8nProcessingAt === "string"
+      ? Date.parse(previousMetadata.salesN8nProcessingAt)
+      : 0;
+
+  if (processingAt && Date.now() - processingAt < 120_000) {
+    // Do not acknowledge a concurrent delivery while the first attempt is unresolved.
+    // A non-2xx response allows the provider to retry after the lease expires.
+    throw new Error("Admin Sales WhatsApp delivery is already being processed; retry later.");
+  }
+
+  const claimResult = await prisma.message.updateMany({
+    where: {
+      id: storedMessage.id,
+      metadata: { equals: storedMessage.metadata as never },
+    },
+    data: {
+      metadata: {
+        ...previousMetadata,
+        salesN8nDelivered: false,
+        salesN8nProcessingAt: new Date().toISOString(),
+      },
+    },
+  });
+
+  if (claimResult.count !== 1) {
+    // A concurrent webhook delivery lost the atomic claim. Return a retryable
+    // error instead of acknowledging the event while the winning attempt is unresolved.
+    throw new Error("Admin Sales WhatsApp delivery claim was not acquired; retry later.");
+  }
+
+  const payload = {
+    source: "smart-cleaning-desk-sales",
+    event: "whatsapp.incoming",
+    messageId,
+    from: senderId,
+    phoneNumberId,
+    wabaId,
+    messageType: "text",
+    text,
+    timestamp: message.timestamp ?? null,
+  };
+
+  try {
+    const response = await fetch(webhookUrl, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-SCD-Sales-Secret": webhookSecret,
+      },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(8000),
+      cache: "no-store",
+    });
+
+    if (!response.ok) {
+      throw new Error(`n8n returned HTTP ${response.status}`);
+    }
+
+    await prisma.message.update({
+      where: { id: storedMessage.id },
+      data: {
+        metadata: {
+          ...previousMetadata,
+          salesN8nDelivered: true,
+          salesN8nProcessingAt: null,
+          salesN8nAcceptedAt: new Date().toISOString(),
+        },
+      },
+    });
+  } catch (error) {
+    await prisma.message.update({
+      where: { id: storedMessage.id },
+      data: {
+        metadata: {
+          ...previousMetadata,
+          salesN8nDelivered: false,
+          salesN8nProcessingAt: null,
+          salesN8nLastErrorAt: new Date().toISOString(),
+        },
+      },
+    }).catch((updateError) => {
+      console.error("ADMIN SALES DELIVERY STATE UPDATE FAILED:", updateError);
+    });
+    console.error("ADMIN SALES N8N FORWARD FAILED:", {
+      messageId,
+      error: error instanceof Error ? error.message : "Unknown error",
+    });
+    // Preserve the undelivered record and return a non-2xx webhook response so Meta can retry.
+    throw error;
+  }
+}
+
 async function handleWhatsAppMessage(
   integration: {
     id: string;
@@ -791,7 +1032,48 @@ export async function POST(request: Request) {
         const wabaId = entry.id;
 
         for (const change of entry.changes ?? []) {
+          // Meta also sends statuses and other change fields; only process inbound messages.
+          if (change.field !== "messages") continue;
+
           const phoneNumberId = change.value?.metadata?.phone_number_id;
+          if (!wabaId || !phoneNumberId) continue;
+
+          // The Sales phone ID is reserved for the admin route. If Meta reports
+          // it under an unexpected WABA, fail closed instead of routing it to customers.
+          if (
+            phoneNumberId === SALES_WHATSAPP_PHONE_NUMBER_ID &&
+            wabaId !== SALES_WHATSAPP_BUSINESS_ID
+          ) {
+            throw new Error("Admin Sales WhatsApp phone number arrived with an unexpected WABA ID.");
+          }
+
+          const isAdminSalesNumber =
+            wabaId === SALES_WHATSAPP_BUSINESS_ID &&
+            phoneNumberId === SALES_WHATSAPP_PHONE_NUMBER_ID;
+
+          if (isAdminSalesNumber) {
+
+            const adminSalesIntegration =
+              await resolveAdminSalesWhatsAppIntegration();
+
+            if (!adminSalesIntegration) {
+              throw new Error(
+                "Admin Sales WhatsApp integration was not found or is not owned by the configured admin.",
+              );
+            }
+
+            for (const message of change.value?.messages ?? []) {
+              await forwardAdminSalesMessageToN8n(
+                adminSalesIntegration,
+                message,
+                wabaId,
+                phoneNumberId,
+              );
+            }
+            // Critical isolation: never pass admin sales messages to Customer Agent.
+            continue;
+          }
+
           const integration = await resolveWhatsAppIntegration(
             wabaId,
             phoneNumberId,
@@ -811,6 +1093,6 @@ export async function POST(request: Request) {
     return new NextResponse("EVENT_RECEIVED", { status: 200 });
   } catch (error) {
     console.error("Meta webhook processing error:", error);
-    return new NextResponse("Invalid payload", { status: 400 });
+    return new NextResponse("Webhook processing failed", { status: 500 });
   }
 }
