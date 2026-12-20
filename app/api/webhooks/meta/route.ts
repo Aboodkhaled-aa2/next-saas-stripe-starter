@@ -1014,6 +1014,15 @@ export async function POST(request: Request) {
           const phoneNumberId = change.value?.metadata?.phone_number_id;
           if (!wabaId || !phoneNumberId) continue;
 
+          // The Sales phone ID is reserved for the admin route. If Meta reports
+          // it under an unexpected WABA, fail closed instead of routing it to customers.
+          if (
+            phoneNumberId === SALES_WHATSAPP_PHONE_NUMBER_ID &&
+            wabaId !== SALES_WHATSAPP_BUSINESS_ID
+          ) {
+            throw new Error("Admin Sales WhatsApp phone number arrived with an unexpected WABA ID.");
+          }
+
           const isAdminSalesNumber =
             wabaId === SALES_WHATSAPP_BUSINESS_ID &&
             phoneNumberId === SALES_WHATSAPP_PHONE_NUMBER_ID;
