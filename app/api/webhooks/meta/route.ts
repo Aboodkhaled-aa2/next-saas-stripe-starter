@@ -707,7 +707,11 @@ async function forwardAdminSalesMessageToN8n(
     },
   });
 
-  if (claimResult.count !== 1) return;
+  if (claimResult.count !== 1) {
+    // A concurrent webhook delivery lost the atomic claim. Return a retryable
+    // error instead of acknowledging the event while the winning attempt is unresolved.
+    throw new Error("Admin Sales WhatsApp delivery claim was not acquired; retry later.");
+  }
 
   const payload = {
     source: "smart-cleaning-desk-sales",
