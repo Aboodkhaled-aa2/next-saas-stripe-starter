@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import type { LucideIcon } from "lucide-react";
 import {
+  AlertCircle,
   Building2,
   CheckCircle2,
   ExternalLink,
@@ -95,6 +96,11 @@ export function WhatsAppConnectionNotesModal({
             icon={CheckCircle2}
             title="Finish the setup"
             description="Follow Meta’s on-screen steps. When finished, return to Smart Cleaning Desk."
+          />
+          <Note
+            icon={AlertCircle}
+            title="Important — don’t skip this step"
+            description="After Meta displays “Assets successfully created,” scroll down and click the blue “Continue to feature setup” button to complete your WhatsApp connection."
           />
         </div>
       </section>
