@@ -223,7 +223,7 @@ export default function LandingPage() {
               </a>
             </div>
             <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-xs text-slate-400 sm:mt-8 sm:text-sm">
-              <div className="flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-blue-400" />No credit card required</div>
+              <div className="flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-blue-400" />7 Days Free — No Credit Card Needed</div>
               <div className="flex items-center gap-2"><Zap className="h-4 w-4 text-blue-400" />Built for cleaning teams</div>
             </div>
           </div>
