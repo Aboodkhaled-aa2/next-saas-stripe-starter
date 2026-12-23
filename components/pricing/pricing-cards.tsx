@@ -96,14 +96,23 @@ export function PricingCards({
           </p>
         </div>
 
-        <div className="mb-2 flex items-baseline">
-          <span className="text-5xl font-extrabold text-white">
-            ${offer.prices.monthly}
-          </span>
-
-          <span className="ml-2 text-sm text-gray-400">
-            /month
-          </span>
+        <div className="mb-3">
+          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+            <span className="text-5xl font-extrabold tracking-tight text-white">
+              ${offer.prices.monthly}
+            </span>
+            <span className="text-sm text-gray-400">/month</span>
+          </div>
+          <div className="mt-3 inline-flex items-center gap-2 rounded-full border border-emerald-400/25 bg-emerald-400/10 px-3 py-1.5 text-xs font-bold text-emerald-300">
+            <span aria-hidden="true">✦</span>
+            Save 2 months with annual billing
+          </div>
+          <p className="mt-2 text-xs text-gray-400">
+            Annual option: ${offer.prices.yearly.toLocaleString("en-US")}/year
+            <span className="ml-1 font-semibold text-emerald-300">
+              · Save ${(offer.prices.monthly * 12 - offer.prices.yearly).toLocaleString("en-US")}
+            </span>
+          </p>
         </div>
 
         {userId ? null : (
