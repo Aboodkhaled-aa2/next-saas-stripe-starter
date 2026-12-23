@@ -691,38 +691,40 @@ export default function LandingPage() {
           </div>
         </div>
       </section>
-
-      {/* Final CTA */}
-      <section className="border-t border-slate-800/80 bg-blue-600 py-20">
+      {/* Company & Contact */}
+      <section className="border-t border-slate-800 bg-slate-950 py-20">
         <div className="mx-auto max-w-4xl px-5 text-center sm:px-6">
-          <Star className="mx-auto h-10 w-10 text-blue-100" />
-
-          <h2 className="mt-5 text-3xl font-black tracking-tight text-white sm:text-5xl">
-            Ready to put your customer communication on autopilot?
-          </h2>
-
-          <p className="mx-auto mt-5 max-w-2xl text-lg leading-8 text-blue-100">
-            Choose your plan, complete checkout, and start setting up your AI employee.
-          </p>
-
-          <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-            <Link
-              href="/signup?plan=starter"
-              className="inline-flex items-center justify-center rounded-xl bg-slate-950 px-7 py-3.5 text-sm font-bold text-white shadow-xl transition hover:bg-slate-900"
-            >
-              Get Started
-              <ArrowRight className="ml-2 h-4 w-4" />
-            </Link>
-
-            <a
-              href="#pricing"
-              className="inline-flex items-center justify-center rounded-xl border border-white/30 px-7 py-3.5 text-sm font-bold text-white transition hover:bg-white/10"
-            >
-              View Pricing
-            </a>
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border border-blue-500/30 bg-blue-500/10 text-2xl font-black text-blue-400">
+            G
           </div>
+          <p className="mt-6 text-xs font-bold uppercase tracking-[0.25em] text-blue-400">
+            Company &amp; Contact
+          </p>
+          <h2 className="mt-3 text-3xl font-black tracking-tight text-white sm:text-4xl">
+            GEARNEST LLC
+          </h2>
+          <p className="mx-auto mt-4 max-w-2xl text-base leading-7 text-slate-300">
+            Smart Cleaning Desk is a product of GEARNEST LLC.
+          </p>
+          <div className="mx-auto mt-8 grid max-w-2xl gap-4 sm:grid-cols-2">
+            <a
+              href="mailto:supportsmartcleaningdesk@gmail.com"
+              className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 text-left transition hover:border-blue-500/50"
+            >
+              <span className="block text-xs font-semibold uppercase tracking-wider text-slate-500">Email Support</span>
+              <span className="mt-2 block break-all text-sm font-semibold text-white">supportsmartcleaningdesk@gmail.com</span>
+            </a>
+            <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 text-left">
+              <span className="block text-xs font-semibold uppercase tracking-wider text-slate-500">Facebook</span>
+              <span className="mt-2 block text-sm font-semibold text-white">Smart Cleaning Desk</span>
+            </div>
+          </div>
+          <p className="mt-10 text-xs text-slate-500">
+            © {new Date().getFullYear()} GEARNEST LLC. All rights reserved.
+          </p>
         </div>
       </section>
+
     </main>
   );
 }
