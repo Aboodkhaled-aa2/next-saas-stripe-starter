@@ -707,34 +707,44 @@ export default function LandingPage() {
         </div>
       </section>
       {/* Company & Contact */}
-      <section className="border-t border-slate-800 bg-slate-950 py-20">
-        <div className="mx-auto max-w-4xl px-5 text-center sm:px-6">
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border border-blue-500/30 bg-blue-500/10 text-2xl font-black text-blue-400">
+      <section className="relative overflow-hidden border-t border-blue-500/20 bg-gradient-to-b from-slate-950 via-[#08152f] to-slate-950 py-24">
+        <div className="pointer-events-none absolute -left-24 top-10 h-64 w-64 rounded-full bg-blue-600/10 blur-3xl" />
+        <div className="pointer-events-none absolute -right-24 bottom-0 h-64 w-64 rounded-full bg-cyan-500/10 blur-3xl" />
+        <div className="relative mx-auto max-w-4xl px-5 text-center sm:px-6">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border border-blue-400/40 bg-gradient-to-br from-blue-500/25 to-cyan-400/10 text-2xl font-black text-blue-300 shadow-lg shadow-blue-950/40">
             G
           </div>
-          <p className="mt-6 text-xs font-bold uppercase tracking-[0.25em] text-blue-400">
+          <p className="mt-6 text-xs font-bold uppercase tracking-[0.25em] text-cyan-300">
             Company &amp; Contact
           </p>
-          <h2 className="mt-3 text-3xl font-black tracking-tight text-white sm:text-4xl">
+          <h2 className="mt-3 bg-gradient-to-r from-white via-blue-100 to-cyan-200 bg-clip-text text-3xl font-black tracking-tight text-transparent sm:text-4xl">
             GEARNEST LLC
           </h2>
           <p className="mx-auto mt-4 max-w-2xl text-base leading-7 text-slate-300">
             Smart Cleaning Desk is a product of GEARNEST LLC.
           </p>
-          <div className="mx-auto mt-8 grid max-w-2xl gap-4 sm:grid-cols-2">
+          <div className="mx-auto mt-9 grid max-w-2xl gap-4 sm:grid-cols-2">
             <a
               href="mailto:supportsmartcleaningdesk@gmail.com"
-              className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 text-left transition hover:border-blue-500/50"
+              className="group rounded-2xl border border-blue-400/20 bg-slate-900/70 p-5 text-left shadow-lg shadow-blue-950/20 transition hover:-translate-y-1 hover:border-blue-400/60 hover:bg-blue-950/40"
             >
-              <span className="block text-xs font-semibold uppercase tracking-wider text-slate-500">Email Support</span>
-              <span className="mt-2 block break-all text-sm font-semibold text-white">supportsmartcleaningdesk@gmail.com</span>
+              <span className="mb-3 inline-flex rounded-lg bg-blue-500/15 px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-blue-300">Email Support</span>
+              <span className="block break-all text-sm font-semibold text-white transition group-hover:text-blue-200">supportsmartcleaningdesk@gmail.com</span>
             </a>
-            <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 text-left">
-              <span className="block text-xs font-semibold uppercase tracking-wider text-slate-500">Facebook</span>
-              <span className="mt-2 block text-sm font-semibold text-white">Smart Cleaning Desk</span>
-            </div>
+            <a
+              href="https://www.facebook.com/share/1EqjL3cQHm/?mibextid=wwXIfr"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group rounded-2xl border border-sky-400/20 bg-slate-900/70 p-5 text-left shadow-lg shadow-sky-950/20 transition hover:-translate-y-1 hover:border-sky-400/60 hover:bg-sky-950/40"
+            >
+              <span className="mb-3 inline-flex rounded-lg bg-sky-500/15 px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-sky-300">Facebook</span>
+              <span className="flex items-center justify-between gap-3 text-sm font-semibold text-white transition group-hover:text-sky-200">
+                Smart Cleaning Desk
+                <span aria-hidden="true" className="text-lg text-sky-300">↗</span>
+              </span>
+            </a>
           </div>
-          <p className="mt-10 text-xs text-slate-500">
+          <p className="mt-12 text-xs text-slate-500">
             © {new Date().getFullYear()} GEARNEST LLC. All rights reserved.
           </p>
         </div>
