@@ -435,11 +435,16 @@ export default function LandingPage() {
                 Capture and manage customer conversations across your main messaging channels.
               </p>
 
-              <div className="mt-6 flex items-end gap-1">
-                <span className="text-5xl font-black tracking-tight text-white">
-                  $49
-                </span>
-                <span className="mb-2 text-sm text-slate-400">/month</span>
+              <div className="mt-6">
+                <div className="mb-2 flex items-center gap-2">
+                  <span className="text-sm font-semibold text-slate-500 line-through">$69</span>
+                  <span className="rounded-full border border-emerald-400/25 bg-emerald-400/10 px-2.5 py-1 text-xs font-bold text-emerald-300">29% OFF</span>
+                </div>
+                <div className="flex items-end gap-1">
+                  <span className="text-5xl font-black tracking-tight text-white">$49</span>
+                  <span className="mb-2 text-sm text-slate-400">/month</span>
+                </div>
+                <p className="mt-2 text-xs font-medium text-emerald-300">Limited-time launch offer</p>
               </div>
 
               <Link
@@ -483,11 +488,16 @@ export default function LandingPage() {
                 Add Voice AI, appointment booking, qualification, quotes, and automated follow-ups.
               </p>
 
-              <div className="mt-6 flex items-end gap-1">
-                <span className="text-5xl font-black tracking-tight text-white">
-                  $99
-                </span>
-                <span className="mb-2 text-sm text-slate-400">/month</span>
+              <div className="mt-6">
+                <div className="mb-2 flex items-center gap-2">
+                  <span className="text-sm font-semibold text-slate-500 line-through">$149</span>
+                  <span className="rounded-full border border-emerald-400/25 bg-emerald-400/10 px-2.5 py-1 text-xs font-bold text-emerald-300">34% OFF</span>
+                </div>
+                <div className="flex items-end gap-1">
+                  <span className="text-5xl font-black tracking-tight text-white">$99</span>
+                  <span className="mb-2 text-sm text-slate-400">/month</span>
+                </div>
+                <p className="mt-2 text-xs font-medium text-emerald-300">Limited-time launch offer</p>
               </div>
 
               <Link
@@ -527,11 +537,16 @@ export default function LandingPage() {
                 Advanced calling, custom booking rules, deeper AI knowledge, and a dedicated business number.
               </p>
 
-              <div className="mt-6 flex items-end gap-1">
-                <span className="text-5xl font-black tracking-tight text-white">
-                  $249
-                </span>
-                <span className="mb-2 text-sm text-slate-400">/month</span>
+              <div className="mt-6">
+                <div className="mb-2 flex items-center gap-2">
+                  <span className="text-sm font-semibold text-slate-500 line-through">$399</span>
+                  <span className="rounded-full border border-emerald-400/25 bg-emerald-400/10 px-2.5 py-1 text-xs font-bold text-emerald-300">38% OFF</span>
+                </div>
+                <div className="flex items-end gap-1">
+                  <span className="text-5xl font-black tracking-tight text-white">$249</span>
+                  <span className="mb-2 text-sm text-slate-400">/month</span>
+                </div>
+                <p className="mt-2 text-xs font-medium text-emerald-300">Limited-time launch offer</p>
               </div>
 
               <Link
