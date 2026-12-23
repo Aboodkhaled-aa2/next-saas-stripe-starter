@@ -202,31 +202,29 @@ export default function LandingPage() {
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(37,99,235,0.20),transparent_40%),radial-gradient(circle_at_bottom_left,rgba(14,165,233,0.10),transparent_35%)]" />
         <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-5 py-20 sm:px-6 sm:py-24 lg:grid-cols-[1.02fr_0.98fr] lg:gap-8 lg:px-8 lg:py-28">
           <div className="relative z-10">
-            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-blue-500/35 bg-blue-500/10 px-4 py-2 text-sm font-semibold text-blue-300">
-              <Sparkles className="h-4 w-4" />
-              24/7 AI Customer Service for Your Cleaning Business
+            <div className="mb-5 inline-flex max-w-full items-center gap-2 rounded-full border border-blue-500/35 bg-blue-500/10 px-3 py-2 text-xs font-semibold text-blue-300 sm:px-4 sm:text-sm">
+              <Sparkles className="h-4 w-4 shrink-0" />
+              AI receptionist for cleaning businesses
             </div>
-            <h1 className="max-w-3xl text-4xl font-black tracking-tight text-white sm:text-6xl lg:text-7xl">
-              Your Cleaning Business,
-              <span className="block text-blue-400">Powered by AI. 24/7.</span>
+            <h1 className="max-w-3xl text-[2.65rem] font-black leading-[1.08] tracking-tight text-white sm:text-6xl lg:text-7xl">
+              Never Miss a
+              <span className="block">Cleaning Lead.</span>
+              <span className="mt-2 block text-blue-400">Let AI Handle It.</span>
             </h1>
-            <p className="mt-7 max-w-xl text-lg leading-8 text-slate-300 sm:text-xl">
-              Answer every customer. Capture every lead. Book more jobs — even while you are busy cleaning.
-              Smart Cleaning Desk brings customer service, AI phone, lead capture,
-              follow-ups, and smart booking into one AI employee.
+            <p className="mt-5 max-w-xl text-base leading-7 text-slate-300 sm:mt-7 sm:text-xl sm:leading-8">
+              Answer calls and messages, capture new leads, and book more cleaning jobs — even while your team is working.
             </p>
-            <div className="mt-9 flex flex-col gap-3 sm:flex-row">
-              <Link href="/signup?plan=starter" className="inline-flex h-13 items-center justify-center rounded-xl bg-blue-600 px-7 py-3.5 text-sm font-bold text-white shadow-xl shadow-blue-600/30 transition hover:bg-blue-500">
-                Start Your AI Employee <ArrowRight className="ml-2 h-4 w-4" />
+            <div className="mt-7 flex flex-col gap-3 sm:mt-9 sm:flex-row">
+              <Link href="/signup?plan=starter" className="inline-flex h-12 items-center justify-center rounded-xl bg-blue-600 px-6 text-sm font-bold text-white shadow-xl shadow-blue-600/30 transition hover:bg-blue-500 sm:h-13 sm:px-7">
+                Start Free 7-Day Trial <ArrowRight className="ml-2 h-4 w-4" />
               </Link>
-              <a href="#pricing" className="inline-flex h-13 items-center justify-center rounded-xl border border-slate-700 bg-slate-900/60 px-7 py-3.5 text-sm font-bold text-white transition hover:bg-slate-800">
-                View Pricing
+              <a href="#pricing" className="inline-flex h-12 items-center justify-center rounded-xl border border-slate-700 bg-slate-900/60 px-6 text-sm font-bold text-white transition hover:bg-slate-800 sm:h-13 sm:px-7">
+                Explore Pricing
               </a>
             </div>
-            <div className="mt-8 flex flex-wrap gap-x-6 gap-y-3 text-sm text-slate-400">
-              <div className="flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-blue-400" />Secure subscription</div>
-              <div className="flex items-center gap-2"><Zap className="h-4 w-4 text-blue-400" />Built for cleaning businesses</div>
-              <div className="flex items-center gap-2"><Users className="h-4 w-4 text-blue-400" />Customer management</div>
+            <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-xs text-slate-400 sm:mt-8 sm:text-sm">
+              <div className="flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-blue-400" />No credit card required</div>
+              <div className="flex items-center gap-2"><Zap className="h-4 w-4 text-blue-400" />Built for cleaning teams</div>
             </div>
           </div>
 
