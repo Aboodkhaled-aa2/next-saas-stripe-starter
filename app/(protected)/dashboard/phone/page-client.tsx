@@ -292,6 +292,27 @@ export default function PhoneNumberPage() {
             number is provisioned and connected successfully.
           </p>
         </section>
+
+        <section className="mt-5 rounded-2xl border border-slate-800 bg-slate-950/50 p-6">
+          <h2 className="font-semibold text-white">When Should AI Answer?</h2>
+          <p className="mt-2 text-sm leading-6 text-slate-400">
+            Choose how calls from your existing business number should be
+            forwarded to your AI receptionist. Set these options with your
+            current phone provider:
+          </p>
+          <ul className="mt-4 space-y-3 text-sm text-slate-300">
+            <li><span className="font-medium text-white">Always Forward:</span> Send every incoming call to your AI receptionist.</li>
+            <li><span className="font-medium text-white">When Busy:</span> Forward calls when your business line is busy.</li>
+            <li><span className="font-medium text-white">When No Answer:</span> Forward calls if you do not answer after a few rings.</li>
+            <li><span className="font-medium text-white">After Business Hours:</span> Forward calls outside your normal working hours.</li>
+            <li><span className="font-medium text-white">When Unavailable:</span> Forward calls when your phone is switched off or out of coverage.</li>
+          </ul>
+          <p className="mt-4 text-xs leading-5 text-slate-500">
+            Available forwarding options depend on your phone provider and
+            service. Contact your provider to confirm which options are
+            supported and whether forwarding charges apply.
+          </p>
+        </section>
       </div>
     </main>
   );
