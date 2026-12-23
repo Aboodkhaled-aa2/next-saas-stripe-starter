@@ -35,7 +35,7 @@ export default function RootLayout({ children }: RootLayoutProps) {
           fontGeist.variable,
         )}
       >
-        <GoogleAnalytics gaId="G-S807CKLNOE" />
+        <GoogleAnalytics gaId="G-S807CKLN0E" />
         <SessionProvider>
           <ThemeProvider
             attribute="class"
