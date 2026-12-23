@@ -541,50 +541,6 @@ async function handleMetaMessage(
   }
 }
 
-async function storeAdminWhatsAppMessage(
-  integration: { id: string; userId: string },
-  message: WhatsAppMessage,
-) {
-  const senderId = message.from;
-  const text = message.text?.body?.trim();
-  if (!senderId || !text) return;
-
-  const conversation = await prisma.conversation.upsert({
-    where: {
-      userId_channel_externalConversationId: {
-        userId: integration.userId,
-        channel: "WHATSAPP",
-        externalConversationId: senderId,
-      },
-    },
-    update: { lastMessageAt: new Date() },
-    create: {
-      userId: integration.userId,
-      channel: "WHATSAPP",
-      externalConversationId: senderId,
-      channelId: integration.id,
-      customerExternalId: senderId,
-      lastMessageAt: new Date(),
-    },
-  });
-
-  try {
-    await prisma.message.create({
-      data: {
-        conversationId: conversation.id,
-        direction: "INBOUND",
-        externalMessageId: message.id ?? null,
-        senderExternalId: senderId,
-        text,
-        metadata: { requiresManualReply: true },
-      },
-    });
-  } catch (error) {
-    if (message.id && isDuplicateMessageError(error)) return;
-    throw error;
-  }
-}
-
 async function handleWhatsAppMessage(
   integration: {
     id: string;
@@ -855,18 +811,9 @@ export async function POST(request: Request) {
 
           if (!integration) continue;
 
-          const integrationOwner = await prisma.user.findUnique({
-            where: { id: integration.userId },
-            select: { role: true },
-          });
-
+          // Admin and customer WhatsApp integrations use the same AI reply flow.
           for (const message of change.value?.messages ?? []) {
-            if (integrationOwner?.role === "ADMIN") {
-              // Admin WhatsApp uses the same inbox but manual replies only.
-              await storeAdminWhatsAppMessage(integration, message);
-            } else {
-              await handleWhatsAppMessage(integration, message);
-            }
+            await handleWhatsAppMessage(integration, message);
           }
         }
       }
