@@ -161,6 +161,7 @@ model User {
   role          UserRole  @default(USER)
   plan          Plan      @default(STARTER)
   hasSelectedPlan Boolean @default(false) @map("has_selected_plan")
+  googleAdsSignupPending Boolean @default(false) @map("google_ads_signup_pending")
 
   accounts Account[]
   sessions Session[]
