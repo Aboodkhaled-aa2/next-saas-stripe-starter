@@ -67,11 +67,11 @@ export default async function Dashboard({
     );
 
     return (
-      <div className="relative flex min-h-screen w-full bg-[#020617] text-white">
+      <div className="relative flex min-h-screen w-full bg-[#080d20] text-white">
         <DashboardSidebar links={filteredLinks} />
 
-        <div className="flex min-w-0 flex-1 flex-col bg-[#020617]">
-          <header className="sticky top-0 z-50 flex h-14 border-b border-slate-800/80 bg-[#020617]/95 px-4 text-white backdrop-blur-xl lg:h-[60px] xl:px-8">
+        <div className="flex min-w-0 flex-1 flex-col bg-[#080d20]">
+          <header className="sticky top-0 z-50 flex h-14 border-b border-slate-800/80 bg-[#080d20]/95 px-4 text-white backdrop-blur-xl lg:h-[60px] xl:px-8">
             <MaxWidthWrapper className="flex max-w-7xl items-center gap-3 px-0">
               <MobileSheetSidebar links={filteredLinks} />
 
@@ -85,7 +85,7 @@ export default async function Dashboard({
             </MaxWidthWrapper>
           </header>
 
-          <main className="min-w-0 flex-1 bg-[#020617] p-4 sm:p-6 xl:px-8">
+          <main className="min-w-0 flex-1 bg-[#080d20] p-4 sm:p-6 xl:px-8">
             <MaxWidthWrapper className="flex h-full max-w-7xl flex-col gap-6 px-0">
               {children}
             </MaxWidthWrapper>
@@ -104,11 +104,11 @@ export default async function Dashboard({
   }));
 
   return (
-    <div className="relative flex min-h-screen w-full bg-[#020617] text-white">
+    <div className="relative flex min-h-screen w-full bg-[#080d20] text-white">
       <DashboardSidebar links={filteredLinks} />
 
-      <div className="flex min-w-0 flex-1 flex-col bg-[#020617]">
-        <header className="sticky top-0 z-50 flex h-14 border-b border-slate-800/80 bg-[#020617]/95 px-4 text-white backdrop-blur-xl lg:h-[60px] xl:px-8">
+      <div className="flex min-w-0 flex-1 flex-col bg-[#080d20]">
+        <header className="sticky top-0 z-50 flex h-14 border-b border-slate-800/80 bg-[#080d20]/95 px-4 text-white backdrop-blur-xl lg:h-[60px] xl:px-8">
           <MaxWidthWrapper className="flex max-w-7xl items-center gap-3 px-0">
             <MobileSheetSidebar links={filteredLinks} />
 
@@ -122,7 +122,7 @@ export default async function Dashboard({
           </MaxWidthWrapper>
         </header>
 
-        <main className="min-w-0 flex-1 bg-[#020617] p-4 sm:p-6 xl:px-8">
+        <main className="min-w-0 flex-1 bg-[#080d20] p-4 sm:p-6 xl:px-8">
           <MaxWidthWrapper className="flex h-full max-w-7xl flex-col gap-6 px-0">
             {children}
           </MaxWidthWrapper>
