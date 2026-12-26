@@ -83,7 +83,7 @@ const proFeatures = [
 function CheckItem({ children }: { children: React.ReactNode }) {
   return (
     <li className="flex items-start gap-3">
-      <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blue-500/20 text-blue-400">
+      <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-violet-500/20 text-violet-300">
         <Check className="h-3.5 w-3.5" />
       </span>
 
@@ -103,7 +103,7 @@ function SectionTitle({
 }) {
   return (
     <div className="mx-auto max-w-3xl text-center">
-      <div className="mb-4 inline-flex items-center rounded-full border border-blue-500/30 bg-blue-500/10 px-4 py-2 text-sm font-semibold text-blue-300">
+      <div className="mb-4 inline-flex items-center rounded-full border border-indigo-500/30 bg-indigo-500/10 px-4 py-2 text-sm font-semibold text-indigo-300">
         {eyebrow}
       </div>
 
@@ -139,7 +139,7 @@ export default function LandingPage() {
       <header className="sticky top-0 z-50 border-b border-slate-800/80 bg-slate-950/90 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-5 sm:px-6 lg:px-8">
           <Link href="/" className="flex items-center gap-2">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-600 text-white shadow-lg shadow-blue-600/30">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 text-white shadow-lg shadow-violet-600/30">
               <Sparkles className="h-5 w-5" />
             </div>
 
@@ -188,7 +188,7 @@ export default function LandingPage() {
 
             <Link
               href="/signup?plan=starter"
-              className="inline-flex h-10 items-center rounded-xl bg-blue-600 px-4 text-sm font-bold text-white transition hover:bg-blue-500 shadow-md shadow-blue-600/20"
+              className="inline-flex h-10 items-center rounded-xl bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 px-4 text-sm font-bold text-white transition hover:from-blue-500 hover:via-indigo-500 hover:to-violet-500 shadow-md shadow-indigo-600/25"
             >
               Get Started
             </Link>
@@ -197,25 +197,25 @@ export default function LandingPage() {
       </header>
 
       {/* Hero */}
-      <section className="relative isolate overflow-hidden bg-slate-950">
-        <div className="pointer-events-none absolute -right-40 top-10 -z-10 h-[560px] w-[560px] rounded-full bg-blue-600/15 blur-[110px]" />
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(37,99,235,0.20),transparent_40%),radial-gradient(circle_at_bottom_left,rgba(14,165,233,0.10),transparent_35%)]" />
+      <section className="relative isolate overflow-hidden bg-gradient-to-br from-[#050816] via-[#0b1230] to-[#160b32]">
+        <div className="pointer-events-none absolute -right-40 top-10 -z-10 h-[560px] w-[560px] rounded-full bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600/15 blur-[110px]" />
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_78%_18%,rgba(99,102,241,0.30),transparent_42%),radial-gradient(ellipse_at_18%_78%,rgba(139,92,246,0.20),transparent_38%),radial-gradient(ellipse_at_50%_50%,rgba(37,99,235,0.10),transparent_65%)]" />
         <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-5 py-20 sm:px-6 sm:py-24 lg:grid-cols-[1.02fr_0.98fr] lg:gap-8 lg:px-8 lg:py-28">
           <div className="relative z-10">
-            <div className="mb-5 inline-flex max-w-full items-center gap-2 rounded-full border border-blue-500/35 bg-blue-500/10 px-3 py-2 text-xs font-semibold text-blue-300 sm:px-4 sm:text-sm">
+            <div className="mb-5 inline-flex max-w-full items-center gap-2 rounded-full border border-indigo-500/35 bg-indigo-500/10 px-3 py-2 text-xs font-semibold text-indigo-300 sm:px-4 sm:text-sm">
               <Sparkles className="h-4 w-4 shrink-0" />
               AI receptionist for cleaning businesses
             </div>
             <h1 className="max-w-3xl text-[2.65rem] font-black leading-[1.08] tracking-tight text-white sm:text-6xl lg:text-7xl">
               Never Miss a
               <span className="block">Cleaning Lead.</span>
-              <span className="mt-2 block text-blue-400">Let AI Handle It.</span>
+              <span className="mt-2 block text-violet-300">Let AI Handle It.</span>
             </h1>
             <p className="mt-5 max-w-xl text-base leading-7 text-slate-300 sm:mt-7 sm:text-xl sm:leading-8">
               Answer calls and messages, capture new leads, and book more cleaning jobs — even while your team is working.
             </p>
             <div className="mt-7 flex flex-col gap-3 sm:mt-9 sm:flex-row">
-              <Link href="/signup?plan=starter" className="inline-flex h-12 items-center justify-center rounded-xl bg-blue-600 px-6 text-sm font-bold text-white shadow-xl shadow-blue-600/30 transition hover:bg-blue-500 sm:h-13 sm:px-7">
+              <Link href="/signup?plan=starter" className="inline-flex h-12 items-center justify-center rounded-xl bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 px-6 text-sm font-bold text-white shadow-xl shadow-violet-600/30 transition hover:from-blue-500 hover:via-indigo-500 hover:to-violet-500 sm:h-13 sm:px-7">
                 Start Free 7-Day Trial <ArrowRight className="ml-2 h-4 w-4" />
               </Link>
               <a href="#pricing" className="inline-flex h-12 items-center justify-center rounded-xl border border-slate-700 bg-slate-900/60 px-6 text-sm font-bold text-white transition hover:bg-slate-800 sm:h-13 sm:px-7">
@@ -223,8 +223,8 @@ export default function LandingPage() {
               </a>
             </div>
             <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-xs text-slate-400 sm:mt-8 sm:text-sm">
-              <div className="flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-blue-400" />7 Days Free — No Credit Card Needed</div>
-              <div className="flex items-center gap-2"><Zap className="h-4 w-4 text-blue-400" />Built for cleaning teams</div>
+              <div className="flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-violet-300" />7 Days Free — No Credit Card Needed</div>
+              <div className="flex items-center gap-2"><Zap className="h-4 w-4 text-violet-300" />Built for cleaning teams</div>
             </div>
           </div>
 
@@ -232,11 +232,11 @@ export default function LandingPage() {
             <div className="scd-glow-pulse absolute left-1/2 top-1/2 h-[360px] w-[360px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-blue-500/25 blur-[90px]" />
             <div className="absolute left-1/2 top-[58%] h-12 w-[75%] -translate-x-1/2 rounded-[50%] bg-blue-500/30 blur-2xl" />
             <div className="relative min-h-[420px] sm:min-h-[500px]">
-              <div className="scd-dashboard-float absolute right-1 top-10 w-[78%] rotate-[7deg] rounded-[28px] border border-blue-300/60 bg-gradient-to-br from-blue-300/25 via-[#10234d]/95 to-[#080f25] p-3 shadow-[0_25px_90px_rgba(0,80,255,0.25)] [transform:rotateY(-13deg)_rotateX(5deg)] sm:right-0 sm:top-8 sm:p-4">
+              <div className="scd-dashboard-float absolute right-1 top-10 w-[78%] rotate-[7deg] rounded-[28px] border border-violet-300/60 bg-gradient-to-br from-blue-300/25 via-[#10234d]/95 to-[#080f25] p-3 shadow-[0_25px_90px_rgba(0,80,255,0.25)] [transform:rotateY(-13deg)_rotateX(5deg)] sm:right-0 sm:top-8 sm:p-4">
                 <div className="rounded-[20px] border border-white/10 bg-[#08132c]/95 p-4 sm:p-5">
                   <div className="flex items-center justify-between border-b border-white/10 pb-4"><div className="flex items-center gap-2.5"><span className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-500 text-white"><Sparkles className="h-4 w-4" /></span><span className="text-xs font-extrabold text-white sm:text-sm">Smart Cleaning Desk</span></div><span className="h-2 w-12 rounded-full bg-blue-300/20" /></div>
-                  <div className="mt-4 grid grid-cols-[42px_1fr] gap-3"><div className="flex flex-col gap-3 rounded-xl bg-white/[0.04] p-2 text-blue-300"><span className="rounded-lg bg-blue-500/25 p-2"><Users className="h-4 w-4" /></span><Calendar className="mx-auto h-4 w-4" /><MessageCircle className="mx-auto h-4 w-4" /><Phone className="mx-auto h-4 w-4" /></div><div className="space-y-3">
-                    {[{name:"New Leads",value:"24",growth:"+42%",color:"text-emerald-300",icon:Users},{name:"Bookings",value:"18",growth:"+36%",color:"text-violet-300",icon:Calendar},{name:"Messages",value:"67",growth:"+28%",color:"text-blue-300",icon:MessageCircle}].map((item)=><div key={item.name} className="flex items-center justify-between rounded-xl border border-white/10 bg-gradient-to-r from-white/[0.09] to-white/[0.025] p-3 shadow-lg sm:p-4"><div className="flex items-center gap-3"><span className={`rounded-lg bg-white/10 p-2 ${item.color}`}><item.icon className="h-4 w-4" /></span><div><p className="text-[10px] text-slate-400 sm:text-xs">{item.name}</p><p className="mt-0.5 text-xl font-black text-white sm:text-2xl">{item.value}</p></div></div><span className={`text-[10px] font-bold ${item.color} sm:text-xs`}>{item.growth} ↗</span></div>)}
+                  <div className="mt-4 grid grid-cols-[42px_1fr] gap-3"><div className="flex flex-col gap-3 rounded-xl bg-white/[0.04] p-2 text-indigo-300"><span className="rounded-lg bg-blue-500/25 p-2"><Users className="h-4 w-4" /></span><Calendar className="mx-auto h-4 w-4" /><MessageCircle className="mx-auto h-4 w-4" /><Phone className="mx-auto h-4 w-4" /></div><div className="space-y-3">
+                    {[{name:"New Leads",value:"24",growth:"+42%",color:"text-emerald-300",icon:Users},{name:"Bookings",value:"18",growth:"+36%",color:"text-violet-300",icon:Calendar},{name:"Messages",value:"67",growth:"+28%",color:"text-indigo-300",icon:MessageCircle}].map((item)=><div key={item.name} className="flex items-center justify-between rounded-xl border border-white/10 bg-gradient-to-r from-white/[0.09] to-white/[0.025] p-3 shadow-lg sm:p-4"><div className="flex items-center gap-3"><span className={`rounded-lg bg-white/10 p-2 ${item.color}`}><item.icon className="h-4 w-4" /></span><div><p className="text-[10px] text-slate-400 sm:text-xs">{item.name}</p><p className="mt-0.5 text-xl font-black text-white sm:text-2xl">{item.value}</p></div></div><span className={`text-[10px] font-bold ${item.color} sm:text-xs`}>{item.growth} ↗</span></div>)}
                   </div></div>
                 </div>
               </div>
@@ -249,7 +249,7 @@ export default function LandingPage() {
               <div className="absolute bottom-[-12px] left-[23%] h-6 w-[45%] rounded-b-full bg-blue-500/40 blur-xl" />
               <div className="absolute bottom-[42%] left-[3%] h-3 w-3 rounded-full bg-cyan-200 shadow-[0_0_25px_8px_rgba(34,211,238,0.45)]" />
             </div>
-            <div className="absolute -bottom-1 right-0 rounded-2xl border border-blue-300/25 bg-[#0a1632]/85 px-4 py-3 shadow-2xl backdrop-blur-xl sm:right-2"><div className="flex items-center gap-2 text-xs font-bold text-white"><span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_12px_#34d399]" />AI Employee Online</div><p className="mt-1 text-[10px] text-slate-400">Ready to help your next customer</p></div>
+            <div className="absolute -bottom-1 right-0 rounded-2xl border border-violet-300/25 bg-[#0a1632]/85 px-4 py-3 shadow-2xl backdrop-blur-xl sm:right-2"><div className="flex items-center gap-2 text-xs font-bold text-white"><span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_12px_#34d399]" />AI Employee Online</div><p className="mt-1 text-[10px] text-slate-400">Ready to help your next customer</p></div>
           </div>
         </div>
       </section>
@@ -264,7 +264,7 @@ export default function LandingPage() {
             </div>
 
             <div className="flex items-center justify-center gap-3 rounded-2xl border border-slate-800 bg-slate-900/80 p-5 shadow-sm">
-              <Facebook className="h-6 w-6 text-blue-400" />
+              <Facebook className="h-6 w-6 text-violet-300" />
               <span className="font-semibold text-slate-200">Facebook</span>
             </div>
 
@@ -331,7 +331,7 @@ export default function LandingPage() {
                   key={item.title}
                   className="rounded-3xl border border-slate-800 bg-slate-900/60 p-7 shadow-lg transition hover:border-slate-700"
                 >
-                  <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-500/10 text-blue-400">
+                  <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-500/10 text-violet-300">
                     <Icon className="h-6 w-6" />
                   </div>
 
@@ -424,7 +424,7 @@ export default function LandingPage() {
                     Customer Messaging
                   </h3>
                 </div>
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-blue-500/10 text-blue-400">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-indigo-500/10 text-violet-300">
                   <MessageCircle className="h-5 w-5" />
                 </div>
               </div>
@@ -465,19 +465,19 @@ export default function LandingPage() {
               </div>
             </div>
 
-            <div className="relative flex h-full flex-col rounded-3xl border border-blue-500 bg-slate-900 p-7 shadow-2xl shadow-blue-950/30 ring-2 ring-blue-500/15 transition duration-300 hover:-translate-y-1">
-              <div className="absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/2 rounded-full bg-blue-600 px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-white shadow-lg shadow-blue-600/20">
+            <div className="relative flex h-full flex-col rounded-3xl border border-indigo-500 bg-slate-900 p-7 shadow-2xl shadow-blue-950/30 ring-2 ring-violet-500/20 transition duration-300 hover:-translate-y-1">
+              <div className="absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/2 rounded-full bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-white shadow-lg shadow-indigo-600/25">
                 Most Popular
               </div>
 
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <p className="text-sm font-semibold text-blue-400">Business</p>
+                  <p className="text-sm font-semibold text-violet-300">Business</p>
                   <h3 className="mt-2 text-2xl font-black text-white">
                     AI Voice Receptionist
                   </h3>
                 </div>
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-blue-500/15 text-blue-400">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-violet-500/15 text-violet-300">
                   <Phone className="h-5 w-5" />
                 </div>
               </div>
@@ -500,7 +500,7 @@ export default function LandingPage() {
 
               <Link
                 href="/signup?plan=business"
-                className="mt-7 flex h-12 items-center justify-center rounded-xl bg-blue-600 px-5 text-sm font-bold text-white shadow-lg shadow-blue-600/20 transition hover:bg-blue-500"
+                className="mt-7 flex h-12 items-center justify-center rounded-xl bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 px-5 text-sm font-bold text-white shadow-lg shadow-indigo-600/25 transition hover:from-blue-500 hover:via-indigo-500 hover:to-violet-500"
               >
                 Choose Business
                 <ArrowRight className="ml-2 h-4 w-4" />
@@ -526,7 +526,7 @@ export default function LandingPage() {
                     Full AI Receptionist
                   </h3>
                 </div>
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-blue-500/10 text-blue-400">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-indigo-500/10 text-violet-300">
                   <Sparkles className="h-5 w-5" />
                 </div>
               </div>
@@ -584,7 +584,7 @@ export default function LandingPage() {
         <div className="mx-auto max-w-7xl px-5 sm:px-6 lg:px-8">
           <div className="grid items-center gap-14 lg:grid-cols-2">
             <div>
-              <div className="mb-5 inline-flex items-center rounded-full border border-blue-500/30 bg-blue-500/10 px-4 py-2 text-sm font-semibold text-blue-300">
+              <div className="mb-5 inline-flex items-center rounded-full border border-indigo-500/30 bg-indigo-500/10 px-4 py-2 text-sm font-semibold text-indigo-300">
                 Built for Cleaning Businesses
               </div>
 
@@ -600,7 +600,7 @@ export default function LandingPage() {
 
               <Link
                 href="/signup?plan=business"
-                className="mt-8 inline-flex items-center rounded-xl bg-blue-600 px-6 py-3.5 text-sm font-bold text-white shadow-lg shadow-blue-600/20 transition hover:bg-blue-500"
+                className="mt-8 inline-flex items-center rounded-xl bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 px-6 py-3.5 text-sm font-bold text-white shadow-lg shadow-indigo-600/25 transition hover:from-blue-500 hover:via-indigo-500 hover:to-violet-500"
               >
                 See Business Plan
                 <ArrowRight className="ml-2 h-4 w-4" />
@@ -637,7 +637,7 @@ export default function LandingPage() {
                     key={item.title}
                     className="rounded-3xl border border-slate-800 bg-slate-900/60 p-6 shadow-sm"
                   >
-                    <Icon className="h-7 w-7 text-blue-400" />
+                    <Icon className="h-7 w-7 text-violet-300" />
 
                     <h3 className="mt-5 font-bold text-white">
                       {item.title}
@@ -705,11 +705,11 @@ export default function LandingPage() {
         </div>
       </section>
       {/* Company & Contact */}
-      <section className="relative overflow-hidden border-t border-blue-500/20 bg-gradient-to-b from-slate-950 via-[#08152f] to-slate-950 py-24">
-        <div className="pointer-events-none absolute -left-24 top-10 h-64 w-64 rounded-full bg-blue-600/10 blur-3xl" />
+      <section className="relative overflow-hidden border-t border-indigo-500/20 bg-gradient-to-b from-slate-950 via-[#08152f] to-slate-950 py-24">
+        <div className="pointer-events-none absolute -left-24 top-10 h-64 w-64 rounded-full bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600/10 blur-3xl" />
         <div className="pointer-events-none absolute -right-24 bottom-0 h-64 w-64 rounded-full bg-cyan-500/10 blur-3xl" />
         <div className="relative mx-auto max-w-4xl px-5 text-center sm:px-6">
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border border-blue-400/40 bg-gradient-to-br from-blue-500/25 to-cyan-400/10 text-2xl font-black text-blue-300 shadow-lg shadow-blue-950/40">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border border-blue-400/40 bg-gradient-to-br from-blue-500/25 to-cyan-400/10 text-2xl font-black text-indigo-300 shadow-lg shadow-blue-950/40">
             G
           </div>
           <p className="mt-6 text-xs font-bold uppercase tracking-[0.25em] text-cyan-300">
@@ -726,7 +726,7 @@ export default function LandingPage() {
               href="mailto:supportsmartcleaningdesk@gmail.com"
               className="group rounded-2xl border border-blue-400/20 bg-slate-900/70 p-5 text-left shadow-lg shadow-blue-950/20 transition hover:-translate-y-1 hover:border-blue-400/60 hover:bg-blue-950/40"
             >
-              <span className="mb-3 inline-flex rounded-lg bg-blue-500/15 px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-blue-300">Email Support</span>
+              <span className="mb-3 inline-flex rounded-lg bg-violet-500/15 px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-indigo-300">Email Support</span>
               <span className="block break-all text-sm font-semibold text-white transition group-hover:text-blue-200">supportsmartcleaningdesk@gmail.com</span>
             </a>
             <a
