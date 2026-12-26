@@ -63,24 +63,24 @@ export function DashboardSidebar({
 
   return (
     <TooltipProvider delayDuration={0}>
-      <div className="sticky top-0 h-full bg-[#020617]">
-        <ScrollArea className="h-full overflow-y-auto border-r border-slate-800 bg-[#020617]">
+      <div className="sticky top-0 h-full bg-[#080d20]">
+        <ScrollArea className="h-full overflow-y-auto border-r border-blue-400/10 bg-[#080d20]">
           <aside
             className={cn(
               isSidebarExpanded
                 ? "w-[220px] xl:w-[260px]"
                 : "w-[68px]",
-              "hidden h-screen bg-[#020617] md:block",
+              "hidden h-screen bg-[#080d20] md:block",
             )}
           >
             <div className="flex h-full max-h-screen flex-1 flex-col">
-              <div className="flex h-14 items-center border-b border-slate-800 px-4 lg:h-[60px]">
+              <div className="flex h-14 items-center border-b border-blue-400/10 px-4 lg:h-[60px]">
                 {isSidebarExpanded ? (
                   <Link
                     href="/dashboard"
                     className="flex min-w-0 items-center gap-2"
                   >
-                    <Icons.logo className="size-6 shrink-0 text-blue-400" />
+                    <Icons.logo className="size-6 shrink-0 text-blue-300" />
 
                     <span className="truncate font-urban text-base font-bold text-white">
                       Smart Cleaning Desk
@@ -91,7 +91,7 @@ export function DashboardSidebar({
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="ml-auto size-9 text-slate-500 hover:bg-slate-900 hover:text-white lg:size-8"
+                  className="ml-auto size-9 text-slate-500 hover:bg-blue-500/10 hover:text-white lg:size-8"
                   onClick={toggleSidebar}
                 >
                   {isSidebarExpanded ? (
@@ -151,8 +151,8 @@ export function DashboardSidebar({
                               className={cn(
                                 "group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-all",
                                 isActive
-                                  ? "bg-blue-500/10 text-blue-400"
-                                  : "text-slate-400 hover:bg-slate-900 hover:text-white",
+                                  ? "bg-gradient-to-r from-blue-500/20 to-violet-500/15 text-blue-300 shadow-sm shadow-blue-950/30"
+                                  : "text-slate-400 hover:bg-blue-500/10 hover:text-white",
                                 item.disabled &&
                                   "cursor-not-allowed opacity-50 hover:bg-transparent hover:text-slate-400",
                               )}
@@ -167,7 +167,7 @@ export function DashboardSidebar({
                                 className={cn(
                                   "size-[18px] shrink-0 transition-colors",
                                   isActive
-                                    ? "text-blue-400"
+                                    ? "text-blue-300"
                                     : "text-slate-500 group-hover:text-slate-300",
                                 )}
                               />
@@ -177,7 +177,7 @@ export function DashboardSidebar({
                               </span>
 
                               {item.badge ? (
-                                <Badge className="ml-auto flex size-5 shrink-0 items-center justify-center rounded-full border-blue-500/20 bg-blue-500/10 px-0 text-[10px] font-medium text-blue-400">
+                                <Badge className="ml-auto flex size-5 shrink-0 items-center justify-center rounded-full border-blue-500/20 bg-blue-500/10 px-0 text-[10px] font-medium text-blue-300">
                                   {item.badge}
                                 </Badge>
                               ) : null}
@@ -200,8 +200,8 @@ export function DashboardSidebar({
                                   className={cn(
                                     "flex items-center justify-center rounded-lg py-2.5 text-sm font-medium transition-all",
                                     isActive
-                                      ? "bg-blue-500/10 text-blue-400"
-                                      : "text-slate-500 hover:bg-slate-900 hover:text-white",
+                                      ? "bg-gradient-to-r from-blue-500/20 to-violet-500/15 text-blue-300 shadow-sm shadow-blue-950/30"
+                                      : "text-slate-500 hover:bg-blue-500/10 hover:text-white",
                                     item.disabled &&
                                       "cursor-not-allowed opacity-50 hover:bg-transparent hover:text-slate-500",
                                   )}
@@ -211,7 +211,7 @@ export function DashboardSidebar({
                                       className={cn(
                                         "size-5",
                                         isActive
-                                          ? "text-blue-400"
+                                          ? "text-blue-300"
                                           : "text-slate-500",
                                       )}
                                     />
@@ -222,7 +222,7 @@ export function DashboardSidebar({
                               <TooltipContent
                                 side="right"
                                 sideOffset={8}
-                                className="border-slate-800 bg-slate-950 text-white"
+                                className="border-blue-400/15 bg-slate-950 text-white"
                               >
                                 {item.title}
                               </TooltipContent>
@@ -263,7 +263,7 @@ export function MobileSheetSidebar({
           <Button
             variant="outline"
             size="icon"
-            className="size-9 shrink-0 border-slate-800 bg-[#020617] text-white hover:bg-slate-900 hover:text-white md:hidden"
+            className="size-9 shrink-0 border-blue-400/15 bg-slate-950 text-white hover:bg-blue-500/10 hover:text-white md:hidden"
           >
             <Menu className="size-5" />
 
@@ -275,17 +275,17 @@ export function MobileSheetSidebar({
 
         <SheetContent
           side="left"
-          className="flex w-[280px] flex-col border-slate-800 bg-[#020617] p-0 text-white shadow-2xl"
+          className="flex w-[280px] flex-col border-blue-400/15 bg-slate-950 p-0 text-white shadow-2xl"
         >
-          <ScrollArea className="h-full bg-[#020617]">
-            <div className="flex min-h-screen flex-col bg-[#020617]">
-              <div className="border-b border-slate-800 px-5 py-5">
+          <ScrollArea className="h-full bg-[#080d20]">
+            <div className="flex min-h-screen flex-col bg-[#080d20]">
+              <div className="border-b border-blue-400/10 px-5 py-5">
                 <Link
                   href="/dashboard"
                   className="flex items-center gap-2"
                   onClick={() => setOpen(false)}
                 >
-                  <Icons.logo className="size-6 text-blue-400" />
+                  <Icons.logo className="size-6 text-blue-300" />
 
                   <span className="font-urban text-xl font-bold text-white">
                     Smart Cleaning Desk
@@ -336,8 +336,8 @@ export function MobileSheetSidebar({
                             className={cn(
                               "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-all",
                               isActive
-                                ? "bg-blue-500/10 text-blue-400"
-                                : "text-slate-400 hover:bg-slate-900 hover:text-white",
+                                ? "bg-gradient-to-r from-blue-500/20 to-violet-500/15 text-blue-300 shadow-sm shadow-blue-950/30"
+                                : "text-slate-400 hover:bg-blue-500/10 hover:text-white",
                               item.disabled &&
                                 "cursor-not-allowed opacity-50 hover:bg-transparent hover:text-slate-400",
                             )}
@@ -346,7 +346,7 @@ export function MobileSheetSidebar({
                               className={cn(
                                 "size-[18px]",
                                 isActive
-                                  ? "text-blue-400"
+                                  ? "text-blue-300"
                                   : "text-slate-500",
                               )}
                             />
@@ -356,7 +356,7 @@ export function MobileSheetSidebar({
                             </span>
 
                             {item.badge ? (
-                              <Badge className="ml-auto flex size-5 shrink-0 items-center justify-center rounded-full border-blue-500/20 bg-blue-500/10 px-0 text-[10px] font-medium text-blue-400">
+                              <Badge className="ml-auto flex size-5 shrink-0 items-center justify-center rounded-full border-blue-500/20 bg-blue-500/10 px-0 text-[10px] font-medium text-blue-300">
                                 {item.badge}
                               </Badge>
                             ) : null}
