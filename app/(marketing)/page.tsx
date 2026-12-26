@@ -258,10 +258,8 @@ export default function LandingPage() {
                   </div></div>
                 </div>
               </div>
-              <div className="scd-robot-float absolute bottom-8 left-0 z-20 flex h-[190px] w-[190px] items-center justify-center rounded-[42%] border border-cyan-200/60 bg-gradient-to-br from-white via-blue-100 to-blue-500 shadow-[0_0_45px_rgba(34,160,255,0.65),inset_-14px_-18px_35px_rgba(17,75,190,0.35)] [transform:rotateY(12deg)_rotateX(-5deg)] sm:bottom-9 sm:left-2 sm:h-[230px] sm:w-[230px]">
-                <div className="absolute inset-[12%] rounded-[42%] border border-white/70 bg-gradient-to-br from-[#0c1a3d] via-[#07112a] to-[#020817] shadow-[inset_0_0_35px_rgba(30,130,255,0.55)]" />
-                <div className="relative z-10 flex flex-col items-center"><div className="mb-5 flex gap-5 sm:gap-7"><span className="h-5 w-7 rounded-full bg-cyan-300 shadow-[0_0_18px_#22d3ee] sm:h-7 sm:w-9" /><span className="h-5 w-7 rounded-full bg-cyan-300 shadow-[0_0_18px_#22d3ee] sm:h-7 sm:w-9" /></div><div className="h-3 w-9 rounded-b-full border-b-[4px] border-cyan-300 sm:w-12" /><span className="mt-6 flex h-12 w-12 items-center justify-center rounded-2xl border border-blue-200/60 bg-gradient-to-br from-blue-400 to-blue-700 text-white shadow-[0_0_25px_rgba(37,99,235,0.8)] sm:h-14 sm:w-14"><Sparkles className="h-7 w-7" /></span></div>
-                <span className="absolute -right-4 top-12 h-12 w-5 rounded-full border border-cyan-100/80 bg-gradient-to-b from-blue-100 to-blue-500 shadow-lg sm:-right-6 sm:h-16 sm:w-7" /><span className="absolute -left-4 top-12 h-12 w-5 rounded-full border border-cyan-100/80 bg-gradient-to-b from-blue-100 to-blue-500 shadow-lg sm:-left-6 sm:h-16 sm:w-7" />
+              <div className="scd-robot-float absolute bottom-0 left-0 z-20 h-[285px] w-[225px] sm:bottom-1 sm:left-1 sm:h-[390px] sm:w-[310px]">
+                <img src="/images/ai-robot-3d.svg" alt="3D Smart Cleaning Desk AI receptionist robot" className="h-full w-full object-contain drop-shadow-[0_0_38px_rgba(34,211,238,0.38)]" />
               </div>
               <div className="absolute bottom-0 left-[18%] h-7 w-[55%] rounded-[50%] border border-cyan-200/80 bg-gradient-to-r from-blue-900 via-cyan-400 to-blue-900 shadow-[0_0_35px_rgba(34,211,238,0.65)]" />
               <div className="absolute bottom-[-12px] left-[23%] h-6 w-[45%] rounded-b-full bg-blue-500/40 blur-xl" />
