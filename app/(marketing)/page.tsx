@@ -120,6 +120,7 @@ function SectionTitle({
 
 export default function LandingPage() {
   const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const [heroTilt, setHeroTilt] = useState({ x: 0, y: 0 });
 
   return (
     <main className="min-h-screen overflow-hidden bg-slate-950 text-slate-100 selection:bg-blue-500 selection:text-white">
@@ -228,7 +229,18 @@ export default function LandingPage() {
             </div>
           </div>
 
-          <div className="scd-hero-scene relative mx-auto w-full max-w-[590px] [perspective:1400px]">
+          <div
+            className="scd-hero-scene relative mx-auto w-full max-w-[590px] [perspective:1400px] transition-transform duration-300 ease-out"
+            onPointerMove={(event) => {
+              if (event.pointerType === "touch") return;
+              const rect = event.currentTarget.getBoundingClientRect();
+              const x = (event.clientX - rect.left) / rect.width - 0.5;
+              const y = (event.clientY - rect.top) / rect.height - 0.5;
+              setHeroTilt({ x: Math.max(-1, Math.min(1, y)), y: Math.max(-1, Math.min(1, x)) });
+            }}
+            onPointerLeave={() => setHeroTilt({ x: 0, y: 0 })}
+            style={{ transform: `rotateX(${heroTilt.x * -5}deg) rotateY(${heroTilt.y * 7}deg)` }}
+          >
             <div className="scd-glow-pulse absolute left-1/2 top-1/2 h-[360px] w-[360px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-blue-500/25 blur-[90px]" />
             <div className="absolute left-1/2 top-[58%] h-12 w-[75%] -translate-x-1/2 rounded-[50%] bg-blue-500/30 blur-2xl" />
             <div className="relative min-h-[420px] sm:min-h-[500px]">
