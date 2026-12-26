@@ -75,14 +75,14 @@ export default async function AIEmployeePage() {
       >
         <Link
           href="/onboarding"
-          className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 text-sm font-semibold text-white transition-colors hover:bg-blue-500"
+          className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 px-4 text-sm font-semibold text-white transition-colors hover:bg-blue-500"
         >
           <Settings2 className="h-4 w-4" />
           Configure AI
         </Link>
       </DashboardHeader>
 
-      <section className="rounded-2xl border border-slate-800 bg-slate-950/70 p-6 shadow-xl sm:p-8">
+      <section className="rounded-2xl border border-blue-400/10 bg-gradient-to-br from-slate-950 via-slate-900/95 to-indigo-950/35 shadow-lg shadow-blue-950/20 p-6 shadow-xl sm:p-8">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-4">
             <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-violet-500/20 bg-violet-500/10">
@@ -116,7 +116,7 @@ export default async function AIEmployeePage() {
           {hasVoice ? (
             <Link
               href={isAdmin ? "/dashboard/ai/phone/setup" : "/dashboard/ai/phone/activate"}
-              className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-violet-600 px-4 text-sm font-semibold text-white transition-colors hover:bg-violet-500"
+              className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-blue-600 to-violet-600 px-4 text-sm font-semibold text-white transition-colors hover:bg-violet-500"
             >
               <Settings2 className="h-4 w-4" />
               {isAdmin ? (aiPhoneConfigured ? "Manage AI Phone" : "Set Up AI Phone") : "Activate AI Phone"}
@@ -140,7 +140,7 @@ export default async function AIEmployeePage() {
       </section>
 
       <div className="grid gap-6 lg:grid-cols-[1.4fr_0.6fr]">
-        <section className="rounded-2xl border border-slate-800 bg-slate-950/70 p-6 shadow-xl sm:p-8">
+        <section className="rounded-2xl border border-blue-400/10 bg-gradient-to-br from-slate-950 via-slate-900/95 to-indigo-950/35 shadow-lg shadow-blue-950/20 p-6 shadow-xl sm:p-8">
           <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
             <div className="flex items-start gap-4">
               <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-blue-500/20 bg-blue-500/10">
@@ -178,7 +178,7 @@ export default async function AIEmployeePage() {
               </div>
             </div>
 
-            <div className="shrink-0 rounded-xl border border-slate-800 bg-slate-900/50 px-4 py-3">
+            <div className="shrink-0 rounded-xl border border-blue-400/10 bg-indigo-950/20 px-4 py-3">
               <p className="text-xs text-slate-500">Current plan</p>
               <p className="mt-1 text-sm font-semibold text-white">
                 {planLabel}
@@ -225,7 +225,7 @@ export default async function AIEmployeePage() {
           </div>
         </section>
 
-        <section className="rounded-2xl border border-slate-800 bg-slate-950/70 p-6 shadow-xl">
+        <section className="rounded-2xl border border-blue-400/10 bg-gradient-to-br from-slate-950 via-slate-900/95 to-indigo-950/35 shadow-lg shadow-blue-950/20 p-6 shadow-xl">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-900 text-slate-300">
               <UserRound className="h-5 w-5" />
@@ -269,7 +269,7 @@ export default async function AIEmployeePage() {
 
           <Link
             href="/onboarding"
-            className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-lg border border-slate-800 bg-slate-900/60 px-4 py-2.5 text-sm font-medium text-slate-300 transition-colors hover:border-slate-700 hover:bg-slate-800 hover:text-white"
+            className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-lg border border-blue-400/15 bg-indigo-950/25 px-4 py-2.5 text-sm font-medium text-slate-300 transition-colors hover:border-slate-700 hover:bg-slate-800 hover:text-white"
           >
             Edit Business Profile
             <ArrowRight className="h-4 w-4" />
@@ -277,7 +277,7 @@ export default async function AIEmployeePage() {
         </section>
       </div>
 
-      <section className="rounded-2xl border border-slate-800 bg-slate-950/70 p-6 shadow-xl sm:p-8">
+      <section className="rounded-2xl border border-blue-400/10 bg-gradient-to-br from-slate-950 via-slate-900/95 to-indigo-950/35 shadow-lg shadow-blue-950/20 p-6 shadow-xl sm:p-8">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="text-lg font-semibold text-white">
@@ -330,7 +330,7 @@ function PhoneStatusItem({
   value: string;
 }) {
   return (
-    <div className="rounded-xl border border-slate-800 bg-slate-900/40 p-4">
+    <div className="rounded-xl border border-blue-400/10 bg-slate-900/65 p-4">
       <p className="text-xs text-slate-500">{label}</p>
       <p className="mt-1 truncate text-sm font-medium text-slate-200">{value}</p>
     </div>
@@ -413,7 +413,7 @@ function InstructionBlock({
   value?: string | null;
 }) {
   return (
-    <div className="rounded-xl border border-slate-800 bg-slate-900/30 p-4">
+    <div className="rounded-xl border border-blue-400/10 bg-indigo-950/20 p-4">
       <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
         {label}
       </p>
