@@ -134,6 +134,12 @@ export default function LandingPage() {
         .scd-hero-scene { transform-style:preserve-3d; }
         .scd-hero-scene:hover .scd-dashboard-float { animation-duration:3.5s; }
         .scd-hero-scene:hover .scd-robot-float { animation-duration:3s; }
+        .scd-3d-card { position:relative; isolation:isolate; transform:perspective(1000px) translateZ(0); transform-style:preserve-3d; transition:transform .35s ease,border-color .35s ease,box-shadow .35s ease; box-shadow:0 18px 45px rgba(1,8,30,.35),inset 0 1px 0 rgba(255,255,255,.08); }
+        .scd-3d-card:before { content:""; position:absolute; inset:0; z-index:-1; border-radius:inherit; background:linear-gradient(135deg,rgba(59,130,246,.13),transparent 42%,rgba(139,92,246,.13)); opacity:.8; pointer-events:none; }
+        .scd-3d-card:hover { transform:perspective(1000px) translateY(-8px) rotateX(2deg) rotateY(-1deg); border-color:rgba(129,140,248,.65); box-shadow:0 28px 65px rgba(37,99,235,.18),0 0 28px rgba(139,92,246,.10),inset 0 1px 0 rgba(255,255,255,.12); }
+        .scd-3d-icon { display:inline-flex; align-items:center; justify-content:center; border:1px solid rgba(147,197,253,.24); background:linear-gradient(145deg,rgba(59,130,246,.25),rgba(124,58,237,.14)); box-shadow:0 10px 24px rgba(37,99,235,.18),inset 0 1px 0 rgba(255,255,255,.15); transform:translateZ(22px); }
+        .scd-3d-section { position:relative; background:radial-gradient(ellipse at 12% 15%,rgba(37,99,235,.10),transparent 36%),radial-gradient(ellipse at 88% 80%,rgba(124,58,237,.10),transparent 38%),linear-gradient(180deg,#070d20,#080d1e 55%,#090d20); }
+        @media (prefers-reduced-motion: reduce) { .scd-3d-card { transition:none; } .scd-3d-card:hover { transform:none; } }
         @media (prefers-reduced-motion: reduce) { .scd-dashboard-float,.scd-robot-float,.scd-glow-pulse { animation:none !important; } }
       `}</style>
       {/* Navbar */}
@@ -289,7 +295,7 @@ export default function LandingPage() {
       </section>
 
       {/* Features */}
-      <section id="features" className="bg-slate-950 py-24">
+      <section id="features" className="scd-3d-section py-24">
         <div className="mx-auto max-w-7xl px-5 sm:px-6 lg:px-8">
           <SectionTitle
             eyebrow="Everything in One Place"
@@ -343,7 +349,7 @@ export default function LandingPage() {
                   key={item.title}
                   className="rounded-3xl border border-slate-800 bg-slate-900/60 p-7 shadow-lg transition hover:border-slate-700"
                 >
-                  <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-500/10 text-violet-300">
+                  <div className="scd-3d-icon mb-5 flex h-14 w-14 rounded-2xl text-violet-200">
                     <Icon className="h-6 w-6" />
                   </div>
 
@@ -364,7 +370,7 @@ export default function LandingPage() {
       {/* How it works */}
       <section
         id="how-it-works"
-        className="border-t border-slate-800/80 bg-slate-950 py-24"
+        className="scd-3d-section border-t border-indigo-400/10 py-24"
       >
         <div className="mx-auto max-w-7xl px-5 sm:px-6 lg:px-8">
           <SectionTitle
@@ -396,7 +402,7 @@ export default function LandingPage() {
             ].map((step) => (
               <div
                 key={step.number}
-                className="relative rounded-3xl border border-slate-800/80 bg-slate-900/40 p-8"
+                className="scd-3d-card rounded-3xl border border-indigo-400/15 bg-gradient-to-br from-[#142044]/80 to-[#0b1028]/95 p-8"
               >
                 <div className="mb-6 text-5xl font-black text-blue-500/20">
                   {step.number}
@@ -418,7 +424,7 @@ export default function LandingPage() {
       {/* Pricing */}
       <section
         id="pricing"
-        className="border-t border-slate-800/80 bg-slate-950 py-24"
+        className="scd-3d-section border-t border-indigo-400/10 py-24"
       >
         <div className="mx-auto max-w-7xl px-5 sm:px-6 lg:px-8">
           <SectionTitle
@@ -428,7 +434,7 @@ export default function LandingPage() {
           />
 
           <div className="mt-14 grid items-stretch gap-6 lg:grid-cols-3 lg:gap-7">
-            <div className="flex h-full flex-col rounded-3xl border border-slate-800 bg-slate-900/70 p-7 shadow-xl transition duration-300 hover:-translate-y-1 hover:border-slate-700">
+            <div className="scd-3d-card flex h-full flex-col rounded-3xl border border-indigo-400/20 bg-gradient-to-br from-[#142044] via-[#0b1530] to-[#171033] p-7">
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <p className="text-sm font-semibold text-slate-400">Starter</p>
@@ -436,7 +442,7 @@ export default function LandingPage() {
                     Customer Messaging
                   </h3>
                 </div>
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-indigo-500/10 text-violet-300">
+                <div className="scd-3d-icon flex h-12 w-12 shrink-0 rounded-2xl text-violet-200">
                   <MessageCircle className="h-5 w-5" />
                 </div>
               </div>
@@ -477,7 +483,7 @@ export default function LandingPage() {
               </div>
             </div>
 
-            <div className="relative flex h-full flex-col rounded-3xl border border-indigo-500 bg-slate-900 p-7 shadow-2xl shadow-blue-950/30 ring-2 ring-violet-500/20 transition duration-300 hover:-translate-y-1">
+            <div className="scd-3d-card relative flex h-full flex-col rounded-3xl border border-violet-400/60 bg-gradient-to-br from-[#1b2b5a] via-[#101b3d] to-[#24134a] p-7 shadow-2xl ring-2 ring-violet-500/20">
               <div className="absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/2 rounded-full bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-white shadow-lg shadow-indigo-600/25">
                 Most Popular
               </div>
@@ -489,7 +495,7 @@ export default function LandingPage() {
                     AI Voice Receptionist
                   </h3>
                 </div>
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-violet-500/15 text-violet-300">
+                <div className="scd-3d-icon flex h-12 w-12 shrink-0 rounded-2xl text-violet-200">
                   <Phone className="h-5 w-5" />
                 </div>
               </div>
@@ -530,7 +536,7 @@ export default function LandingPage() {
               </div>
             </div>
 
-            <div className="flex h-full flex-col rounded-3xl border border-slate-800 bg-slate-900/70 p-7 shadow-xl transition duration-300 hover:-translate-y-1 hover:border-slate-700">
+            <div className="scd-3d-card flex h-full flex-col rounded-3xl border border-indigo-400/20 bg-gradient-to-br from-[#142044] via-[#0b1530] to-[#171033] p-7">
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <p className="text-sm font-semibold text-slate-400">Pro</p>
@@ -538,7 +544,7 @@ export default function LandingPage() {
                     Full AI Receptionist
                   </h3>
                 </div>
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-indigo-500/10 text-violet-300">
+                <div className="scd-3d-icon flex h-12 w-12 shrink-0 rounded-2xl text-violet-200">
                   <Sparkles className="h-5 w-5" />
                 </div>
               </div>
@@ -592,7 +598,7 @@ export default function LandingPage() {
       </section>
 
       {/* Why us */}
-      <section className="border-t border-slate-800/80 bg-slate-950 py-24">
+      <section className="scd-3d-section border-t border-indigo-400/10 py-24">
         <div className="mx-auto max-w-7xl px-5 sm:px-6 lg:px-8">
           <div className="grid items-center gap-14 lg:grid-cols-2">
             <div>
@@ -647,7 +653,7 @@ export default function LandingPage() {
                 return (
                   <div
                     key={item.title}
-                    className="rounded-3xl border border-slate-800 bg-slate-900/60 p-6 shadow-sm"
+                    className="scd-3d-card rounded-3xl border border-indigo-400/20 bg-gradient-to-br from-[#142044] to-[#10122f] p-6"
                   >
                     <Icon className="h-7 w-7 text-violet-300" />
 
@@ -669,7 +675,7 @@ export default function LandingPage() {
       {/* FAQ */}
       <section
         id="faq"
-        className="border-t border-slate-800/80 bg-slate-950 py-24"
+        className="scd-3d-section border-t border-indigo-400/10 py-24"
       >
         <div className="mx-auto max-w-3xl px-5 sm:px-6 lg:px-8">
           <SectionTitle
@@ -685,7 +691,7 @@ export default function LandingPage() {
               return (
                 <div
                   key={faq.question}
-                  className="overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/50"
+                  className="scd-3d-card overflow-hidden rounded-2xl border border-indigo-400/15 bg-gradient-to-br from-[#111d3c] to-[#10122c]"
                 >
                   <button
                     type="button"
