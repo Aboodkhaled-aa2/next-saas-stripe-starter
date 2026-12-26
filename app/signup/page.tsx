@@ -12,6 +12,8 @@ import {
   Chrome,
   Eye,
   EyeOff,
+  CalendarDays,
+  CreditCard,
 } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 
@@ -185,8 +187,8 @@ function SignupForm() {
         </div>
       </header>
 
-      <div className="max-w-md mx-auto px-4 py-16 w-full flex-1 flex flex-col justify-center">
-        <div className="text-center mb-8">
+      <div className="max-w-md mx-auto px-4 py-10 sm:py-16 w-full flex-1 flex flex-col justify-center">
+        <div className="text-center mb-6">
           <h1 className="text-3xl font-black text-white">
             Create Your Account
           </h1>
@@ -196,7 +198,23 @@ function SignupForm() {
           </p>
         </div>
 
-        <div className="bg-slate-900/80 border border-slate-800 rounded-3xl p-8 shadow-2xl">
+        <section
+          aria-label="Free trial offer"
+          className="mb-6 overflow-hidden rounded-2xl border border-sky-500/70 bg-gradient-to-br from-blue-950 via-slate-900 to-slate-950 px-5 py-6 text-center shadow-[0_0_35px_rgba(14,165,233,0.16)] ring-1 ring-sky-400/10"
+        >
+          <div className="flex items-center justify-center gap-3">
+            <CalendarDays className="h-9 w-9 shrink-0 text-sky-400 sm:h-10 sm:w-10" />
+            <h2 className="text-3xl font-black leading-tight tracking-tight text-white sm:text-4xl">
+              <span className="text-sky-400">7 Days</span> Free Trial
+            </h2>
+          </div>
+          <div className="mt-4 inline-flex items-center justify-center gap-2 rounded-full border border-sky-400/70 bg-sky-500/15 px-4 py-2.5 text-base font-extrabold text-white shadow-sm sm:text-lg">
+            <CreditCard className="h-5 w-5 text-sky-300" />
+            No Credit Card Required
+          </div>
+        </section>
+
+        <div className="bg-slate-900/80 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl">
           {errorMsg && (
             <div className="mb-6 p-4 bg-red-500/10 border border-red-500/30 rounded-xl text-red-400 text-sm leading-relaxed break-words">
               {errorMsg}
