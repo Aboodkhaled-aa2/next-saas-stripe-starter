@@ -184,9 +184,9 @@ export default function PhoneNumberPage() {
           </div>
         ) : null}
 
-        <section className="rounded-2xl border border-slate-800 bg-slate-950/80 p-6">
+        <section className="rounded-2xl border border-blue-400/10 bg-slate-950/80 p-6">
           <div className="flex items-start gap-4">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-500/10 text-blue-300">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-500/15 text-blue-300">
               <svg
                 aria-hidden="true"
                 viewBox="0 0 24 24"
@@ -236,7 +236,7 @@ export default function PhoneNumberPage() {
           </div>
 
           {!loading && hasNumber ? (
-            <div className="mt-6 border-t border-slate-800 pt-6">
+            <div className="mt-6 border-t border-blue-400/10 pt-6">
               <div className="mb-4">
                 <p className="text-sm font-medium text-slate-200">Vapi assistant</p>
                 <p className="mt-1 text-xs text-slate-500">
@@ -249,7 +249,7 @@ export default function PhoneNumberPage() {
                 type="button"
                 onClick={() => void connectStaticAssistant()}
                 disabled={connectingAssistant || Boolean(settings?.vapiAssistantId)}
-                className="inline-flex h-11 items-center justify-center rounded-lg border border-blue-500/40 bg-blue-500/10 px-5 text-sm font-semibold text-blue-200 transition-colors hover:bg-blue-500/20 disabled:cursor-not-allowed disabled:opacity-60"
+                className="inline-flex h-11 items-center justify-center rounded-lg border border-blue-500/40 bg-blue-500/15 px-5 text-sm font-semibold text-blue-200 transition-colors hover:bg-blue-500/20 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {connectingAssistant
                   ? "Creating and connecting assistant..."
@@ -264,12 +264,12 @@ export default function PhoneNumberPage() {
           ) : null}
 
           {!loading ? (
-            <div className="mt-6 border-t border-slate-800 pt-6">
+            <div className="mt-6 border-t border-blue-400/10 pt-6">
               <button
                 type="button"
                 onClick={() => void activatePhone(true)}
                 disabled={activating}
-                className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-blue-600 px-5 text-sm font-semibold text-white transition-colors hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-60"
+                className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-blue-600 to-violet-600 px-5 text-sm font-semibold text-white transition-colors hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {activating ? "Reconnecting your saved number..." : "Reconnect Existing Number"}
               </button>
@@ -280,7 +280,7 @@ export default function PhoneNumberPage() {
           ) : null}
         </section>
 
-        <section className="mt-5 rounded-2xl border border-slate-800 bg-slate-950/50 p-6">
+        <section className="mt-5 rounded-2xl border border-blue-400/10 bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950/35 shadow-lg shadow-blue-950/20 p-6">
           <h2 className="font-semibold">Keep your existing business number</h2>
           <p className="mt-2 text-sm leading-6 text-slate-400">
             Once your dedicated reception number is active, you can set up call
@@ -293,7 +293,7 @@ export default function PhoneNumberPage() {
           </p>
         </section>
 
-        <section className="mt-5 rounded-2xl border border-slate-800 bg-slate-950/50 p-6">
+        <section className="mt-5 rounded-2xl border border-blue-400/10 bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950/35 shadow-lg shadow-blue-950/20 p-6">
           <h2 className="font-semibold text-white">When Should AI Answer?</h2>
           <p className="mt-2 text-sm leading-6 text-slate-400">
             Choose how calls from your existing business number should be
