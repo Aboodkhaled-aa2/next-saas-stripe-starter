@@ -159,10 +159,28 @@ export const {
       return session;
     },
 
-    async jwt({ token, trigger, account, session }) {
-      if (trigger === "signUp" && account?.provider === "google") {
-        token.isNewGoogleSignup = true;
+    async jwt({ token, trigger, user, account, session }) {
+      // Auth.js' JWT callback is normally triggered as "signIn" for OAuth,
+      // not "signUp". Detect a genuinely new Google-created user from the
+      // database record instead of relying on the trigger name.
+      if (account?.provider === "google" && user?.id) {
+        const googleUser = await prisma.user.findUnique({
+          where: { id: user.id },
+          select: { createdAt: true, passwordHash: true },
+        });
+
+        const accountAgeMs = googleUser
+          ? Date.now() - googleUser.createdAt.getTime()
+          : Number.POSITIVE_INFINITY;
+
+        token.isNewGoogleSignup = Boolean(
+          googleUser &&
+            !googleUser.passwordHash &&
+            accountAgeMs >= 0 &&
+            accountAgeMs <= 10 * 60 * 1000,
+        );
       }
+
       if (trigger === "update" && session?.isNewGoogleSignup === false) {
         token.isNewGoogleSignup = false;
       }
