@@ -5,12 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { Mail, ArrowRight, Sparkles } from "lucide-react";
-
-declare global {
-  interface Window {
-    gtag?: (...args: unknown[]) => void;
-  }
-}
+import { sendGoogleAdsSignupConversion } from "@/lib/google-ads";
 
 export default function VerifyEmailPage() {
   const router = useRouter();
@@ -78,17 +73,9 @@ export default function VerifyEmailPage() {
         return;
       }
 
-      // Record a Google Ads sign-up conversion only after email verification succeeds.
-      const conversionLabel = process.env.NEXT_PUBLIC_GOOGLE_ADS_SIGNUP_CONVERSION_LABEL;
-      if (
-        conversionLabel &&
-        typeof window !== "undefined" &&
-        typeof window.gtag === "function"
-      ) {
-        window.gtag("event", "conversion", {
-          send_to: `AW-18654527365/${conversionLabel}`,
-        });
-      }
+      // Record the signup conversion only after email verification and sign-in succeed.
+      // Tracking is non-blocking for the user's ability to continue.
+      void sendGoogleAdsSignupConversion();
 
       setSuccessMsg("Email verified. Choose your plan to continue.");
       router.replace("/pricing?choose=1");
