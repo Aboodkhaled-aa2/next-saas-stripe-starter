@@ -14,6 +14,7 @@ declare module "next-auth" {
       role: UserRole;
       plan: Plan;
       hasSelectedPlan: boolean;
+      isNewGoogleSignup?: boolean;
     } & DefaultSession["user"];
   }
 }
@@ -22,6 +23,7 @@ declare module "next-auth/jwt" {
   interface JWT {
     plan?: Plan;
     hasSelectedPlan?: boolean;
+    isNewGoogleSignup?: boolean;
   }
 }
 
@@ -148,6 +150,8 @@ export const {
           session.user.hasSelectedPlan = token.hasSelectedPlan;
         }
 
+        session.user.isNewGoogleSignup = token.isNewGoogleSignup === true;
+
         session.user.name = token.name;
         session.user.image = token.picture;
       }
@@ -155,7 +159,13 @@ export const {
       return session;
     },
 
-    async jwt({ token }) {
+    async jwt({ token, trigger, account, session }) {
+      if (trigger === "signUp" && account?.provider === "google") {
+        token.isNewGoogleSignup = true;
+      }
+      if (trigger === "update" && session?.isNewGoogleSignup === false) {
+        token.isNewGoogleSignup = false;
+      }
       if (!token.sub) return token;
 
       const dbUser = await getUserById(token.sub);
