@@ -29,11 +29,8 @@ export function Analytics() {
       // Continue without browser storage; the JWT flag is cleared after sending.
     }
 
-    let cancelled = false;
-
     void (async () => {
       const sent = await sendGoogleAdsSignupConversion();
-      if (cancelled) return;
 
       try {
         if (sent) {
@@ -49,10 +46,6 @@ export function Analytics() {
         void update({ isNewGoogleSignup: false });
       }
     })();
-
-    return () => {
-      cancelled = true;
-    };
   }, [session?.user?.id, session?.user?.email, session?.user?.isNewGoogleSignup, update]);
 
   return <VercelAnalytics />;
