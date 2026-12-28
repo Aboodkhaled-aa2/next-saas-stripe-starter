@@ -128,6 +128,26 @@ function SignupForm() {
         return;
       }
 
+      // Record a Google Ads sign-up conversion only after the registration
+      // API confirms that the account was created and the verification email sent.
+      // This measures email registration starts; it does not count later logins.
+      const conversionLabel = process.env.NEXT_PUBLIC_GOOGLE_ADS_SIGNUP_CONVERSION_LABEL;
+      if (conversionLabel) {
+        const gtagWindow = window as typeof window & {
+          gtag?: (
+            command: string,
+            eventName: string,
+            params: { send_to: string; value: number; currency: string }
+          ) => void;
+        };
+
+        gtagWindow.gtag?.("event", "conversion", {
+          send_to: `AW-18654527365/${conversionLabel}`,
+          value: 1.0,
+          currency: "USD",
+        });
+      }
+
       const verifyUrl = `/verify-email?email=${encodeURIComponent(
         email.trim().toLowerCase()
       )}${selectedPlan ? `&plan=${encodeURIComponent(selectedPlan)}` : ""}`;
