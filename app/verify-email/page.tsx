@@ -6,6 +6,12 @@ import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { Mail, ArrowRight, Sparkles } from "lucide-react";
 
+declare global {
+  interface Window {
+    gtag?: (...args: unknown[]) => void;
+  }
+}
+
 export default function VerifyEmailPage() {
   const router = useRouter();
 
@@ -70,6 +76,18 @@ export default function VerifyEmailPage() {
         setErrorMsg("Email verified, but automatic sign-in failed. Please log in with your email and password.");
         setLoading(false);
         return;
+      }
+
+      // Record a Google Ads sign-up conversion only after email verification succeeds.
+      const conversionLabel = process.env.NEXT_PUBLIC_GOOGLE_ADS_SIGNUP_CONVERSION_LABEL;
+      if (
+        conversionLabel &&
+        typeof window !== "undefined" &&
+        typeof window.gtag === "function"
+      ) {
+        window.gtag("event", "conversion", {
+          send_to: `AW-18654527365/${conversionLabel}`,
+        });
       }
 
       setSuccessMsg("Email verified. Choose your plan to continue.");
