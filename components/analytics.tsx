@@ -4,50 +4,56 @@ import { useEffect } from "react";
 import { useSession } from "next-auth/react";
 import { Analytics as VercelAnalytics } from "@vercel/analytics/react";
 
+import { sendGoogleAdsSignupConversion } from "@/lib/google-ads";
+
 export function Analytics() {
   const { data: session, update } = useSession();
 
   useEffect(() => {
     if (!session?.user?.isNewGoogleSignup) return;
 
-    const conversionLabel =
-      process.env.NEXT_PUBLIC_GOOGLE_ADS_SIGNUP_CONVERSION_LABEL;
-    if (!conversionLabel) return;
+    const userKey = session.user.id || session.user.email;
+    if (!userKey) return;
 
-    const storageKey = "scd_google_signup_conversion_sent";
+    const storageKey = `scd_google_signup_conversion_sent:${userKey}`;
+
     try {
-      if (window.localStorage.getItem(storageKey) === session.user.id) {
+      if (window.localStorage.getItem(storageKey) === "sent") {
         void update({ isNewGoogleSignup: false });
         return;
       }
+      // Lock before awaiting the tag so React Strict Mode cannot double-send.
+      if (window.localStorage.getItem(storageKey) === "pending") return;
+      window.localStorage.setItem(storageKey, "pending");
     } catch {
-      // Continue with the session flag if browser storage is unavailable.
+      // Continue without browser storage; the JWT flag is cleared after sending.
     }
 
-    const gtagWindow = window as typeof window & {
-      gtag?: (
-        command: string,
-        eventName: string,
-        params: { send_to: string; value: number; currency: string }
-      ) => void;
+    let cancelled = false;
+
+    void (async () => {
+      const sent = await sendGoogleAdsSignupConversion();
+      if (cancelled) return;
+
+      try {
+        if (sent) {
+          window.localStorage.setItem(storageKey, "sent");
+        } else {
+          window.localStorage.removeItem(storageKey);
+        }
+      } catch {
+        // Tracking must never interfere with account access.
+      }
+
+      if (sent) {
+        void update({ isNewGoogleSignup: false });
+      }
+    })();
+
+    return () => {
+      cancelled = true;
     };
-
-    if (typeof gtagWindow.gtag !== "function") return;
-
-    gtagWindow.gtag("event", "conversion", {
-      send_to: `AW-18654527365/${conversionLabel}`,
-      value: 1.0,
-      currency: "USD",
-    });
-
-    try {
-      window.localStorage.setItem(storageKey, session.user.id ?? "sent");
-    } catch {
-      // The JWT flag is cleared below to prevent repeat events on refresh.
-    }
-
-    void update({ isNewGoogleSignup: false });
-  }, [session?.user?.id, session?.user?.isNewGoogleSignup, update]);
+  }, [session?.user?.id, session?.user?.email, session?.user?.isNewGoogleSignup, update]);
 
   return <VercelAnalytics />;
 }
