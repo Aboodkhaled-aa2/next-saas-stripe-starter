@@ -73,9 +73,9 @@ export default function VerifyEmailPage() {
         return;
       }
 
-      // Record the signup conversion only after email verification and sign-in succeed.
-      // Tracking is non-blocking for the user's ability to continue.
-      void sendGoogleAdsSignupConversion();
+      // Give Google a brief chance to process the conversion before navigating
+      // away from the verification page. Tracking must never block signup.
+      await sendGoogleAdsSignupConversion(8000, true);
 
       setSuccessMsg("Email verified. Choose your plan to continue.");
       router.replace("/pricing?choose=1");
