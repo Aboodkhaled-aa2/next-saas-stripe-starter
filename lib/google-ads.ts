@@ -1,7 +1,15 @@
+type GoogleConversionParams = {
+  send_to: string;
+  value: number;
+  currency: string;
+  event_callback?: () => void;
+  event_timeout?: number;
+};
+
 type GoogleTag = (
   command: string,
   eventName: string,
-  params: { send_to: string; value: number; currency: string },
+  params: GoogleConversionParams,
 ) => void;
 
 declare global {
@@ -11,12 +19,13 @@ declare global {
 }
 
 /**
- * Sends the Google Ads sign-up conversion after a real signup completes.
- * Wait briefly for the Google tag to initialize; never fail the signup flow
- * just because tracking is blocked or unavailable.
+ * Queues the Google Ads sign-up conversion after a real signup completes.
+ * When requested by a page that is navigating away, waits briefly for
+ * Google's event_callback so the browser does not abandon the hit.
  */
 export async function sendGoogleAdsSignupConversion(
   maxWaitMs = 8000,
+  waitForCallback = false,
 ): Promise<boolean> {
   if (typeof window === "undefined") return false;
 
@@ -31,11 +40,32 @@ export async function sendGoogleAdsSignupConversion(
 
   if (typeof window.gtag !== "function") return false;
 
-  window.gtag("event", "conversion", {
-    send_to: `AW-18654527365/${conversionLabel}`,
-    value: 1.0,
-    currency: "USD",
-  });
+  if (!waitForCallback) {
+    window.gtag("event", "conversion", {
+      send_to: `AW-18654527365/${conversionLabel}`,
+      value: 1.0,
+      currency: "USD",
+    });
+    return true;
+  }
 
-  return true;
+  return new Promise<boolean>((resolve) => {
+    let finished = false;
+    const complete = (sent: boolean) => {
+      if (finished) return;
+      finished = true;
+      resolve(sent);
+    };
+
+    window.gtag!("event", "conversion", {
+      send_to: `AW-18654527365/${conversionLabel}`,
+      value: 1.0,
+      currency: "USD",
+      event_callback: () => complete(true),
+      event_timeout: 1500,
+    });
+
+    // Do not hold the user on verification indefinitely if tracking is blocked.
+    window.setTimeout(() => complete(false), 1800);
+  });
 }
