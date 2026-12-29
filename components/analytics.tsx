@@ -6,6 +6,9 @@ import { Analytics as VercelAnalytics } from "@vercel/analytics/react";
 
 import { sendGoogleAdsSignupConversion } from "@/lib/google-ads";
 
+const inFlightGoogleSignups = new Set<string>();
+const PENDING_LOCK_MS = 15000;
+
 export function Analytics() {
   const { data: session, update } = useSession();
 
@@ -13,21 +16,33 @@ export function Analytics() {
     if (!session?.user?.isNewGoogleSignup) return;
 
     const userKey = session.user.id || session.user.email;
-    if (!userKey) return;
+    if (!userKey || inFlightGoogleSignups.has(userKey)) return;
 
     const storageKey = `scd_google_signup_conversion_sent:${userKey}`;
 
     try {
-      if (window.localStorage.getItem(storageKey) === "sent") {
+      const stored = window.localStorage.getItem(storageKey);
+
+      if (stored === "sent") {
         void update({ isNewGoogleSignup: false });
         return;
       }
-      // Lock before awaiting the tag so React Strict Mode cannot double-send.
-      if (window.localStorage.getItem(storageKey) === "pending") return;
-      window.localStorage.setItem(storageKey, "pending");
+
+      if (stored?.startsWith("pending:")) {
+        const startedAt = Number(stored.slice("pending:".length));
+        if (Number.isFinite(startedAt) && Date.now() - startedAt < PENDING_LOCK_MS) {
+          return;
+        }
+      }
+
+      // A stale pending lock must not block a conversion forever.
+      window.localStorage.setItem(storageKey, `pending:${Date.now()}`);
     } catch {
-      // Continue without browser storage; the JWT flag is cleared after sending.
+      // Continue without local storage; the in-memory guard still prevents
+      // duplicate sends during the current page lifetime.
     }
+
+    inFlightGoogleSignups.add(userKey);
 
     void (async () => {
       const sent = await sendGoogleAdsSignupConversion();
@@ -40,13 +55,20 @@ export function Analytics() {
         }
       } catch {
         // Tracking must never interfere with account access.
+      } finally {
+        inFlightGoogleSignups.delete(userKey);
       }
 
       if (sent) {
         void update({ isNewGoogleSignup: false });
       }
     })();
-  }, [session?.user?.id, session?.user?.email, session?.user?.isNewGoogleSignup, update]);
+  }, [
+    session?.user?.id,
+    session?.user?.email,
+    session?.user?.isNewGoogleSignup,
+    update,
+  ]);
 
   return <VercelAnalytics />;
 }
